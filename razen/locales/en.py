@@ -1,6 +1,18 @@
 """English player-facing strings."""
 
 MESSAGES = {
+    "raid_created": "Raid created: {raid_id}\nBoss: {boss}\nJoin with: join raid {raid_id} healer",
+    "raid_create_failed": "Could not create the raid. Check the boss ID and character.",
+    "raid_join_format": "Format: join raid RAID_ID ROLE (tank/healer/striker/support)",
+    "raid_joined": "Joined raid {raid_id}. Members: {members}/5",
+    "raid_join_failed": "Could not join; raid may be closed/full or role invalid.",
+    "raid_action_format": "Format: raid action RAID_ID strike|guard|heal|mark",
+    "raid_action_result": "Raid status | Round {round}\nBoss HP: {boss_hp}\nParty health: {party_hp}\nMembers: {members}",
+    "raid_action_failed": "Raid action failed. Check membership, ID and action.",
+    "dungeon_branch_chosen": "Path selected. Next node: {node}\nPath effect: {modifier}",
+    "branch_unavailable": "This dungeon has no active branching path.",
+    "branch_invalid": "That choice is not valid at the current node.",
+
     "welcome": "Welcome to RAZEN. Send “begin adventure” to create your character.",
     "registration_name": "Choose a name for your mage.",
     "registration_complete": "Your character is ready. Send “my world”, then begin the grimoire ceremony.",
