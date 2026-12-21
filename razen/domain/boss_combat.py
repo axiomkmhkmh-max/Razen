@@ -81,12 +81,13 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
     for gear in effects:
         if gear.get("effect") == "lifesteal":
             player_hp = min(max_hp or (100 + strength * 2), player_hp + player_damage * int(gear.get("power", 0)) // 100)
-        elif gear.get("effect") == "regen":
+        elif gear.get("effect") == "thorns" and boss_hp > 0:
+            boss_hp = max(0, boss_hp - int(gear.get("power", 0)))
+    for gear in effects:
+        if gear.get("effect") == "regen":
             player_hp = min(max_hp or (100 + strength * 2), player_hp + int(gear.get("power", 0)))
         elif gear.get("effect") == "mana_surge":
             mana += int(gear.get("power", 0))
-        elif gear.get("effect") == "thorns" and boss_hp > 0:
-            boss_hp = max(0, boss_hp - int(gear.get("power", 0)))
 
     return {
         "boss_hp": boss_hp, "player_hp": player_hp, "player_mana": mana,
