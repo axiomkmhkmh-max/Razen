@@ -57,7 +57,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             affinity=grimoire.get("affinity", "unknown") if grimoire else "none",
             region=messages(locale).get("region_" + player.get("region", "clover"), player.get("region", "clover")),
             style=messages(locale).get("style_" + player.get("combat_style", "tactical"), player.get("combat_style", "tactical")),
-            xp=player.get("experience", 0),
+            xp=player.get("experience", 0), tokens=player.get("tokens", 0),
         ))
 
     async def begin(message: Message, locale: str) -> None:
@@ -146,7 +146,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         if player is None:
             await message.answer(messages(locale)["profile_missing"])
             return
-        lines = [messages(locale)["inventory_title"].format(gold=player.get("gold", 100))]
+        lines = [messages(locale)["inventory_title"].format(gold=player.get("gold", 100), tokens=player.get("tokens", 0))]
         for key, quantity in sorted(items.items()):
             if quantity <= 0:
                 continue
