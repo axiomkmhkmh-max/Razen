@@ -73,6 +73,9 @@ class GameplayService:
     async def explore(self, telegram_id: int, region: str) -> tuple[str, dict]:
         if region not in REGIONS:
             region = "central"
+        existing = await self.repo.players.find_one({"telegram_id": telegram_id})
+        if existing is None:
+            return region, {"player": None, "world": await self.repo.world_state()}
         await self.repo.explore(telegram_id, region)
         player = await self.repo.add_experience(telegram_id, 10)
         state = await self.repo.world_state()
