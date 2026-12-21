@@ -6,7 +6,7 @@ import secrets
 
 def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana: int,
                        strength: int, defense: int, action: str, turn: int,
-                       spell: dict | None = None, gear_effects: list[dict] | None = None) -> dict:
+                       spell: dict | None = None, gear_effects: list[dict] | None = None,\n                       critical: int = 0, speed: int = 0, magic_power: int = 0,\n                       evasion: int = 0, accuracy: int = 0, max_hp: int | None = None) -> dict:
     if action not in {"strike", "guard", "dodge", "spell"}:
         raise ValueError("Unsupported boss-fight action")
     if min(boss_hp, player_hp, player_mana) < 0:
@@ -15,7 +15,7 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
     player_damage = 0
     mana = player_mana
     if action == "strike":
-        player_damage = max(4, strength + secrets.randbelow(8))
+        player_damage = max(4, strength + accuracy // 3 + secrets.randbelow(8))
     elif action == "spell":
         if spell is None:
             raise ValueError("A spell is required")
@@ -25,9 +25,9 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
                     "damage": 0, "boss_skill": "none", "message": "low_mana", "phase": 1}
         mana -= cost
         if spell["kind"] == "heal":
-            player_hp = min(100 + strength * 2, player_hp + int(spell["power"]))
+            player_hp = min(max_hp or (100 + strength * 2), player_hp + int(spell["power"]))
         elif spell["kind"] == "attack":
-            player_damage = int(spell["power"]) + strength // 3 + secrets.randbelow(7)
+            player_damage = int(spell["power"]) + strength // 3 + magic_power + secrets.randbelow(7)
         else:
             action = "guard"
 
@@ -45,7 +45,7 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
         for gear in effects:
             effect = gear.get("effect")
             power = max(0, int(gear.get("power", 0)))
-            if effect == "critical" and secrets.randbelow(100) < min(35, power):
+            if effect == "critical" and secrets.randbelow(100) < min(35, power + critical):
                 player_damage = int(player_damage * 1.5)
             elif effect in {"haste", "focus"}:
                 player_damage += max(1, player_damage * power // 100)
@@ -75,12 +75,12 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
         mana = max(0, mana - max(1, incoming // 8))
     elif skill["kind"] == "summon":
         incoming = int(incoming * 1.15)
-    player_hp = max(0, player_hp - incoming) if boss_hp > 0 else player_hp
+    player_hp = max(0, player_hp - max(1, incoming - max(0, evasion // 2) - max(0, speed // 4))) if boss_hp > 0 else player_hp
     for gear in effects:
         if gear.get("effect") == "lifesteal":
-            player_hp = min(100 + strength * 2, player_hp + player_damage * int(gear.get("power", 0)) // 100)
+            player_hp = min(max_hp or (100 + strength * 2), player_hp + player_damage * int(gear.get("power", 0)) // 100)
         elif gear.get("effect") == "regen":
-            player_hp = min(100 + strength * 2, player_hp + int(gear.get("power", 0)))
+            player_hp = min(max_hp or (100 + strength * 2), player_hp + int(gear.get("power", 0)))
         elif gear.get("effect") == "mana_surge":
             mana += int(gear.get("power", 0))
         elif gear.get("effect") == "thorns" and boss_hp > 0:
