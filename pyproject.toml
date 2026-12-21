@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "razen"
+version = "0.1.0"
+description = "Text-first shared-world magical MMORPG Telegram bot"
+requires-python = ">=3.11"
+dependencies = [
+  "aiogram>=3.20,<4",
+  "pymongo>=4.13,<5",
+  "pydantic-settings>=2.8,<3",
+  "structlog>=25,<26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<9", "pytest-asyncio>=0.25,<1", "ruff>=0.11,<1"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["razen*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
