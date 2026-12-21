@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RAZEN_TEST_MONGODB_URI: mongodb://localhost:27017
+      RAZEN_TEST_BOT_TOKEN: ${{ secrets.RAZEN_TEST_BOT_TOKEN }}
     services:
       mongodb:
         image: mongo:7
