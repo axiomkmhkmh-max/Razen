@@ -1,4 +1,4 @@
-"""Server-authoritative turn resolution for hybrid text combat."""
+"""Server-authoritative turn resolution with persistent tactical effects."""
 
 from dataclasses import dataclass
 import secrets
@@ -11,37 +11,69 @@ class TurnResult:
     player_mana: int
     message_key: str
     damage: int
+    enemy_status: str | None = None
+    enemy_status_turns: int = 0
 
 
 def resolve_turn(*, action: str, player_hp: int, player_mana: int,
                  enemy_hp: int, strength: int, defense: int,
-                 spell: dict | None = None, guarding: bool = False) -> TurnResult:
-    if action not in {"strike", "guard", "spell"}:
+                 spell: dict | None = None, guarding: bool = False,
+                 enemy_attack: int = 12, enemy_status: str | None = None,
+                 enemy_status_turns: int = 0) -> TurnResult:
+    if action not in {"strike", "guard", "dodge", "spell"}:
         raise ValueError("Unsupported combat action")
     mana = player_mana
     damage = 0
     key = action
+    status = enemy_status
+    turns = max(0, enemy_status_turns)
+
+    if status == "burn" and turns:
+        enemy_hp = max(0, enemy_hp - 4)
+        turns -= 1
+        if turns == 0:
+            status = None
+    stunned = status == "stun" and turns > 0
+    if stunned:
+        turns -= 1
+        if turns == 0:
+            status = None
+
     if action == "spell":
         if spell is None:
             raise ValueError("A spell is required")
         cost = int(spell["mana"])
         if mana < cost:
-            return TurnResult(player_hp, enemy_hp, mana, "low_mana", 0)
+            return TurnResult(player_hp, enemy_hp, mana, "low_mana", 0, status, turns)
         mana -= cost
         kind = spell["kind"]
         if kind == "attack":
             damage = int(spell["power"]) + strength // 3 + secrets.randbelow(7)
+            effect = spell.get("effect")
+            if effect in {"burn", "stun"}:
+                status = effect
+                turns = 2 if effect == "burn" else 1
         elif kind == "heal":
-            return TurnResult(min(100 + (strength * 2), player_hp + int(spell["power"])), enemy_hp, mana, "healed", 0)
+            healed = min(100 + (strength * 2), player_hp + int(spell["power"]))
+            return TurnResult(healed, enemy_hp, mana, "healed", 0, status, turns)
         else:
             guarding = True
             key = "guard"
     elif action == "strike":
         damage = max(5, strength + secrets.randbelow(8))
+    elif action == "dodge":
+        key = "dodge"
+
     if damage:
         enemy_hp = max(0, enemy_hp - damage)
-    enemy_hit = max(3, 12 - defense // 5 + secrets.randbelow(8))
+
+    if enemy_hp <= 0 or stunned:
+        return TurnResult(player_hp, enemy_hp, mana, key, damage, status, turns)
+
+    enemy_hit = max(3, enemy_attack - defense // 5 + secrets.randbelow(8))
     if guarding:
         enemy_hit = max(1, enemy_hit // 3)
+    elif action == "dodge":
+        enemy_hit = max(1, enemy_hit // 2)
     player_hp = max(0, player_hp - enemy_hit)
-    return TurnResult(player_hp, enemy_hp, mana, key, damage)
+    return TurnResult(player_hp, enemy_hp, mana, key, damage, status, turns)
