@@ -1,46 +1,51 @@
 # RAZEN
 
-A shared-world, text-first magical MMORPG for Telegram, inspired by the broad fantasy-adventure feel of magical knight worlds.
+A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knight fantasy adventures.
 
-## Product decisions
+## Locked product decisions
 
 - **World:** one persistent shared world for all players.
-- **Grimoire:** randomly awarded, with server-controlled rarity tables and anti-abuse protections.
-- **Combat:** hybrid; the engine resolves the battle while players choose meaningful actions through text.
-- **Interface:** word-based chat interaction. Gameplay navigation does not use reply keyboards or inline keyboards.
+- **Grimoire:** random acquisition with server-controlled rarity tables and anti-abuse protections.
+- **Combat:** hybrid; the engine resolves combat while players choose meaningful actions through text.
+- **Interface:** word-based chat interaction. Gameplay navigation has no reply keyboards or inline keyboards.
 - **Locales:** Persian and English are first-class languages.
 
-## Development principles
+## Current implementation — Foundation
 
-1. The database is the source of truth.
-2. Every player action is validated server-side.
-3. Economy and reward changes must be atomic and idempotent.
-4. Shared-world state must be safe under concurrent requests.
-5. Text commands must be explicit, localized, and resistant to accidental activation.
-6. No phase is complete until its flows are connected and tested.
+- Python 3.11+ project and dependency configuration.
+- aiogram 3 application entry point.
+- MongoDB async client and player repository.
+- Unique indexes for Telegram IDs and normalized character names.
+- Expiring, database-backed registration sessions.
+- Persian/English message catalogues.
+- Exact phrase router with Persian character normalization and collision detection.
+- Initial text phrases: «شروع ماجراجویی», «دنیای من», «راهنما» and English equivalents.
+- GitHub Actions workflow for Ruff and pytest.
 
-## Planned architecture
+The first character-registration flow is intentionally small: it creates a persistent level-1 character. Grimoire generation, shared-world simulation and combat are later phases and are not represented as implemented yet.
+
+## Architecture
 
 ```text
 razen/
-  bot/                 Telegram application and handlers
-  core/                configuration, lifecycle, errors
-  domain/              shared game rules and domain models
-  services/            application services
-  repositories/        database access
+  bot/                 Telegram handlers
   interaction/         phrase normalization and routing
-  locales/             Persian and English strings
-  tests/               automated tests
+  locales/             Persian and English messages
+  repositories/        MongoDB persistence
+  services/            application services
+tests/                 automated tests
+.github/workflows/     CI
 ```
 
-## Initial setup
+## Local setup
 
-Python 3.11+, MongoDB, and a Telegram bot token are required.
+Python 3.11+ and MongoDB are required.
 
 1. Copy `.env.example` to `.env`.
 2. Set `BOT_TOKEN` and `MONGODB_URI`.
-3. Install dependencies with `pip install -e ".[dev]"`.
-4. Run with `python -m razen`.
-5. Run tests with `pytest`.
+3. Install: `python -m pip install -e ".[dev]"`.
+4. Run: `python -m razen`.
+5. Test: `pytest -q`.
+6. Lint: `ruff check .`.
 
 Never commit secrets or production player data.
