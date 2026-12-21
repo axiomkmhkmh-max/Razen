@@ -4,13 +4,14 @@ from aiogram import Router
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 
-from razen.data.endgame import EQUIPMENT\nfrom razen.data.content_catalog import (
+from razen.data.content_catalog import (
     boss_by_id,
     catalogue_counts,
     dungeon_by_id,
     item_by_id,
     list_catalogue,
 )
+from razen.data.endgame import EQUIPMENT
 from razen.data.world_economy import ITEM_NAMES, REGIONS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
@@ -345,7 +346,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
                 lines.append(f"• {slot}: {name}")
         if len(lines) == 1:
             lines.append(messages(locale)["equipment_empty"])
-        await message.answer("\\n".join(lines))
+        await message.answer("\n".join(lines))
 
     async def dungeon_status(message: Message, locale: str) -> None:
         run = await dungeon_runs.status(message.from_user.id)
