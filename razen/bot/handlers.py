@@ -16,6 +16,7 @@ from razen.data.world_economy import ITEM_NAMES, REGIONS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
 from razen.services.boss_fights import BossFightService
+from razen.services.coop_dungeons import CoopDungeonService
 from razen.services.coop_raids import CoopRaidService
 from razen.services.dungeon_runs import DungeonRunService
 from razen.services.gameplay import GameplayService
@@ -38,7 +39,7 @@ def messages(locale: str) -> dict[str, str]:
 
 
 def build_text_router(players: PlayerService, grimoires: GrimoireService,
-                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService, coop_raids: CoopRaidService) -> TextRouter:
+                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService, coop_raids: CoopRaidService, coop_dungeons: CoopDungeonService) -> TextRouter:
     text_router = TextRouter()
 
     async def show_help(message: Message, locale: str) -> None:
@@ -265,6 +266,64 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
 
 
 
+
+    async def create_coop_dungeon(message: Message, locale: str, dungeon_id: str) -> None:
+        status, run = await coop_dungeons.create(message.from_user.id, dungeon_id.strip())
+        if status == "created":
+            await message.answer(messages(locale)["coop_dungeon_created"].format(
+                run_id=str(run["_id"]), dungeon=dungeon_id.strip(),
+                stages=run["stages"], energy=run["dungeon"]["energy_cost"]))
+        else:
+            await message.answer(messages(locale).get(status, messages(locale)["coop_dungeon_failed"]))
+
+    async def join_coop_dungeon(message: Message, locale: str, payload: str) -> None:
+        parts = payload.split()
+        if len(parts) != 2:
+            await message.answer(messages(locale)["coop_dungeon_join_format"])
+            return
+        status, run = await coop_dungeons.join(parts[0], message.from_user.id, parts[1].casefold())
+        if status == "joined" and run:
+            await message.answer(messages(locale)["coop_dungeon_joined"].format(
+                run_id=str(run["_id"]), members=len(run["members"])))
+        else:
+            await message.answer(messages(locale)["coop_dungeon_failed"])
+
+    async def coop_dungeon_action(message: Message, locale: str, payload: str) -> None:
+        parts = payload.split()
+        if len(parts) != 2:
+            await message.answer(messages(locale)["coop_dungeon_action_format"])
+            return
+        status, run = await coop_dungeons.act(parts[0], message.from_user.id, parts[1].casefold())
+        if status in {"action_saved", "round_resolved"} and run:
+            if run["status"] == "cleared":
+                await message.answer(messages(locale)["coop_dungeon_cleared"].format(
+                    xp=run["dungeon"]["reward_xp"], gold=run["dungeon"]["reward_gold"],
+                    material=run["dungeon"]["reward_material"]))
+            elif run["status"] == "lost":
+                await message.answer(messages(locale)["coop_dungeon_lost"])
+            else:
+                await message.answer(messages(locale)["coop_dungeon_progress"].format(
+                    stage=run["stage"], stages=run["stages"], stage_hp=run["stage_hp"],
+                    boss_hp=run["boss_hp"], party_hp=run["party_hp"],
+                    phase="boss" if run["boss_phase"] else "wave"))
+        else:
+            await message.answer(messages(locale)["coop_dungeon_failed"])
+
+    async def coop_dungeon_status(message: Message, locale: str, run_id: str) -> None:
+        run = await coop_dungeons.status(run_id.strip(), message.from_user.id)
+        if run is None:
+            await message.answer(messages(locale)["coop_dungeon_failed"])
+        elif run["status"] == "cleared":
+            await message.answer(messages(locale)["coop_dungeon_cleared"].format(
+                xp=run["dungeon"]["reward_xp"], gold=run["dungeon"]["reward_gold"],
+                material=run["dungeon"]["reward_material"]))
+        elif run["status"] == "lost":
+            await message.answer(messages(locale)["coop_dungeon_lost"])
+        else:
+            await message.answer(messages(locale)["coop_dungeon_progress"].format(
+                stage=run["stage"], stages=run["stages"], stage_hp=run["stage_hp"],
+                boss_hp=run["boss_hp"], party_hp=run["party_hp"],
+                phase="boss" if run["boss_phase"] else "wave"))
 
     async def create_raid(message: Message, locale: str, boss_id: str) -> None:
         status, raid = await coop_raids.create(message.from_user.id, boss_id.strip())
@@ -571,6 +630,10 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("boss_dodge", {"جا خالی از باس", "boss dodge"},
                          lambda m, l: catalogue_boss_action(m, l, "dodge"))
     text_router.register_prefix("dungeon_start", {"شروع دانجن", "start dungeon"}, start_catalogue_dungeon)
+    text_router.register_prefix("coop_dungeon_create", {"ساخت دانجن گروهی", "create coop dungeon"}, create_coop_dungeon)
+    text_router.register_prefix("coop_dungeon_join", {"عضویت دانجن گروهی", "join coop dungeon"}, join_coop_dungeon)
+    text_router.register_prefix("coop_dungeon_action", {"حرکت دانجن گروهی", "coop dungeon action"}, coop_dungeon_action)
+    text_router.register_prefix("coop_dungeon_status", {"وضعیت دانجن گروهی", "coop dungeon status"}, coop_dungeon_status)
     text_router.register_prefix("raid_create", {"ساخت رید", "create raid"}, create_raid)
     text_router.register_prefix("raid_join", {"عضویت رید", "join raid"}, join_raid)
     text_router.register_prefix("raid_action", {"حرکت رید", "raid action"}, raid_action)
@@ -609,8 +672,8 @@ async def start_handler(message: Message) -> None:
 
 
 def register_text_handlers(dispatcher, players: PlayerService, grimoires: GrimoireService,
-                           game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService, coop_raids: CoopRaidService) -> None:
-    text_router = build_text_router(players, grimoires, game, world, operations, mini_games, boss_fights, dungeon_runs, coop_raids)
+                           game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService, coop_raids: CoopRaidService, coop_dungeons: CoopDungeonService) -> None:
+    text_router = build_text_router(players, grimoires, game, world, operations, mini_games, boss_fights, dungeon_runs, coop_raids, coop_dungeons)
 
     @router.message()
     async def text_handler(message: Message) -> None:
