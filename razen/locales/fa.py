@@ -1,6 +1,18 @@
 """Persian player-facing strings."""
 
 MESSAGES = {
+    "raid_created": "رید ساخته شد: {raid_id}\nباس: {boss}\nبرای ورود: عضویت رید {raid_id} healer",
+    "raid_create_failed": "ساخت رید انجام نشد؛ شناسه باس یا شخصیت را بررسی کن.",
+    "raid_join_format": "قالب: عضویت رید RAID_ID ROLE (tank/healer/striker/support)",
+    "raid_joined": "به رید {raid_id} پیوستی. اعضا: {members}/5",
+    "raid_join_failed": "عضویت ممکن نیست؛ رید بسته، پر یا شناسه نقش نامعتبر است.",
+    "raid_action_format": "قالب: حرکت رید RAID_ID strike|guard|heal|mark",
+    "raid_action_result": "وضعیت رید | دور {round}\nجان باس: {boss_hp}\nسلامت گروه: {party_hp}\nاعضا: {members}",
+    "raid_action_failed": "حرکت رید ثبت نشد؛ عضویت، شناسه و حرکت را بررسی کن.",
+    "dungeon_branch_chosen": "مسیر انتخاب شد. گره بعدی: {node}\nاثر مسیر: {modifier}",
+    "branch_unavailable": "این دانجن مسیر شاخه‌ای فعالی ندارد.",
+    "branch_invalid": "این انتخاب در گره فعلی معتبر نیست.",
+
     "welcome": "به RAZEN خوش آمدی. برای آغاز، عبارت «شروع ماجراجویی» را بفرست.",
     "registration_name": "برای ساخت شخصیت، نامی برای جادوگرت بفرست.",
     "registration_complete": "شخصیتت ساخته شد. برای دیدن اطلاعاتت بنویس «دنیای من». سپس «مراسم گریمور» را آغاز کن.",
