@@ -44,7 +44,7 @@ MESSAGES = {
 
     "registration_complete": "✦ Mage identity registered! ✦\nName: {name}\nHomeland: {region}\nCombat style: {style}\n\nYour character is ready. Send “my world”, then begin the grimoire ceremony.",
     "profile_missing": "You do not have a character yet. Send “begin adventure” to start.",
-    "profile": "🌍 My World\nName: {name}\nHomeland: {region}\nCombat style: {style}\nLevel: {level}\nExperience: {xp}\nGrimoire: {grimoire}\nAffinity: {affinity}",
+    "profile": "🌍 My World\nName: {name}\nHomeland: {region}\nCombat style: {style}\nLevel: {level}\nExperience: {xp}\nTokens: {tokens}\nGrimoire: {grimoire}\nAffinity: {affinity}",
     "unknown": "I couldn't recognize that phrase. Send “help” for available phrases.",
     "help": (
         "RAZEN help\n"
@@ -104,7 +104,7 @@ MESSAGES = {
     "squad_failed": "Squad creation or joining failed. Check the name or squad capacity.",
     "no_squad": "You are not a member of a squad yet.",
     "squad_info": "Squad: {name}\nMembers: {members}/5\nReputation: {reputation}",
-    "inventory_title": "Inventory and wallet | Gold: {gold}\nItems and resources:",
+    "inventory_title": "Inventory and wallet | Gold: {gold} | Tokens: {tokens}\nItems and resources:",
     "gathered": "You gathered resources in {region}: {resource} × {amount}\nCurrent level: {level}",
     "dungeon_cleared": "Dungeon {dungeon} cleared!\nXP: +{xp} | Gold: +{gold}",
     "level_low": "Your level is too low to enter this dungeon.",
