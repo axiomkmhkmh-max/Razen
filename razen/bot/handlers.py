@@ -100,6 +100,8 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             await message.answer(messages(locale)["no_battle"])
         elif status == "unknown_spell":
             await message.answer(messages(locale)["unknown_spell"])
+        elif status == "battle_conflict":
+            await message.answer(messages(locale)["battle_conflict"])
         else:
             await message.answer(messages(locale)[f"battle_{status}"].format(
                 hp=battle["player_hp"], enemy_hp=battle["enemy_hp"], mana=battle["player_mana"]))
