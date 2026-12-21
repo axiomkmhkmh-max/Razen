@@ -20,7 +20,9 @@ def resolve_turn(*, action: str, player_hp: int, player_mana: int,
                  spell: dict | None = None, guarding: bool = False,
                  enemy_attack: int = 12, enemy_status: str | None = None,
                  enemy_status_turns: int = 0, enemy_style: str = "balanced",
-                 turn_number: int = 1, gear_effects: list[dict] | None = None,\n                 critical: int = 0, speed: int = 0, magic_power: int = 0,\n                 evasion: int = 0, accuracy: int = 0, max_hp: int | None = None) -> TurnResult:
+                 turn_number: int = 1, gear_effects: list[dict] | None = None,
+                 critical: int = 0, speed: int = 0, magic_power: int = 0,
+                 evasion: int = 0, accuracy: int = 0, max_hp: int | None = None) -> TurnResult:
     if action not in {"strike", "guard", "dodge", "spell"}:
         raise ValueError("Unsupported combat action")
     mana = player_mana
