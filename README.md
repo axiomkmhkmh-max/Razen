@@ -10,25 +10,35 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 - **Interface:** word-based chat interaction. Gameplay navigation has no reply keyboards or inline keyboards.
 - **Locales:** Persian and English are first-class languages.
 
-## Current implementation — Foundation
+## Implemented foundation
 
-- Python 3.11+ project and dependency configuration.
-- aiogram 3 application entry point.
-- MongoDB async client and player repository.
-- Unique indexes for Telegram IDs and normalized character names.
-- Expiring, database-backed registration sessions.
-- Persian/English message catalogues.
-- Exact phrase router with Persian character normalization and collision detection.
-- Initial text phrases: «شروع ماجراجویی», «دنیای من», «راهنما» and English equivalents.
-- GitHub Actions workflow for Ruff and pytest.
+- Python 3.11+ project, aiogram 3 and asynchronous PyMongo.
+- Persian and English exact-phrase routing.
+- Persistent player registration sessions and unique player/name indexes.
+- Initial character creation and profile lookup.
+- One-time random grimoire ceremony with server-side rarity and magic-affinity selection.
+- Atomic conditional database update prevents a player receiving multiple grimoires through simultaneous requests.
+- Tests for phrase normalization, player registration and grimoire award rules.
+- GitHub Actions CI using Ruff and pytest.
 
-The first character-registration flow is intentionally small: it creates a persistent level-1 character. Grimoire generation, shared-world simulation and combat are later phases and are not represented as implemented yet.
+## Current text interactions
+
+| Persian phrase | English phrase | Result |
+|---|---|---|
+| شروع ماجراجویی | begin adventure | Begin character registration |
+| دنیای من | my world | Show character profile |
+| مراسم گریمور | grimoire ceremony | Receive the one-time random grimoire |
+| راهنما | help | Show available phrases |
+
+The grimoire rarity weights currently total 100 relative points: one-leaf 8, two-leaf 18, three-leaf 65, four-leaf 8, five-leaf 1. These are initial balance values and will be tuned through gameplay testing. They are not a promise of any particular real-world outcome.
 
 ## Architecture
 
 ```text
 razen/
   bot/                 Telegram handlers
+  data/                versioned static game tables
+  domain/              pure game rules and value objects
   interaction/         phrase normalization and routing
   locales/             Persian and English messages
   repositories/        MongoDB persistence
