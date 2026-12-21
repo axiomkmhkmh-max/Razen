@@ -4,7 +4,7 @@ from aiogram import Router
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 
-from razen.data.content_catalog import (
+from razen.data.endgame import EQUIPMENT\nfrom razen.data.content_catalog import (
     boss_by_id,
     catalogue_counts,
     dungeon_by_id,
@@ -330,6 +330,43 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
                     rank=entry["rank"], slot=entry["slot"],
                     family=entry["family"], effect=entry["effect"]))
         await message.answer("\n".join(lines))
+
+    async def show_equipment(message: Message, locale: str) -> None:
+        player = await players.get(message.from_user.id)
+        if player is None:
+            await message.answer(messages(locale)["profile_missing"])
+            return
+        equipped = player.get("equipment", {})
+        lines = [messages(locale)["equipment_title"]]
+        for slot, item_key in sorted(equipped.items()):
+            item = EQUIPMENT.get(item_key) or item_by_id(str(item_key))
+            if item:
+                name = item.get("name_fa" if locale == "fa" else "name_en", item_key)
+                lines.append(f"• {slot}: {name}")
+        if len(lines) == 1:
+            lines.append(messages(locale)["equipment_empty"])
+        await message.answer("\\n".join(lines))
+
+    async def dungeon_status(message: Message, locale: str) -> None:
+        run = await dungeon_runs.status(message.from_user.id)
+        if run is None:
+            await message.answer(messages(locale)["no_run"])
+            return
+        await message.answer(messages(locale)["dungeon_run_turn"].format(
+            dungeon=run["dungeon_id"], stage=run["stage"],
+            stages=run["dungeon"]["stages"], stage_hp=run["stage_hp"],
+            boss_hp=run["boss_hp"], hp=run["player_hp"], mana=run["player_mana"],
+            mechanic=run.get("stage_profile", {}).get("mechanic", "—")))
+
+    async def boss_fight_status(message: Message, locale: str) -> None:
+        fight = await boss_fights.status(message.from_user.id)
+        if fight is None:
+            await message.answer(messages(locale)["no_fight"])
+            return
+        await message.answer(messages(locale)["boss_fight_turn"].format(
+            boss_hp=fight["boss_hp"], player_hp=fight["player_hp"],
+            mana=fight["player_mana"], skill=fight.get("last_boss_skill", "—"),
+            drop=fight["boss"]["drop_item"]))
 
     async def start_catalogue_boss(message: Message, locale: str, boss_id: str) -> None:
         status, fight = await boss_fights.start(message.from_user.id, boss_id)
