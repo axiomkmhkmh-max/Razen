@@ -155,7 +155,11 @@ def item_by_id(item_id: str) -> dict | None:
         "effect": ITEM_EFFECTS[(index - 1) % len(ITEM_EFFECTS)],
         "effect_power": int((3 + index % 9) * multiplier),
         "sell_value": int((base * 7 + rank_index * 35) * multiplier),
-        "craft_cost": {material: 2 + rank_index * 2, "mana_crystal": 1 + rank_index},
+        "craft_cost": (
+            {"mana_crystal": 3 + rank_index * 3}
+            if material == "mana_crystal"
+            else {material: 2 + rank_index * 2, "mana_crystal": 1 + rank_index}
+        ),
     }
 
 
