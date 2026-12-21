@@ -47,6 +47,8 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
     }
 
     effects = gear_effects or []
+    if player_damage and critical > 0 and secrets.randbelow(100) < min(40, critical):
+        player_damage = int(player_damage * 1.5)
     if player_damage:
         for gear in effects:
             effect = gear.get("effect")
