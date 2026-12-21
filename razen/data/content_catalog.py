@@ -5,7 +5,6 @@ item documents at startup. Every generated entry has combat/economy metadata.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 
 RANKS = ("common", "uncommon", "rare", "epic", "legendary", "mythic", "relic", "royal", "ancient", "arcane")
 RANK_MULTIPLIERS = (1.0, 1.12, 1.28, 1.5, 1.85, 2.25, 2.8, 3.4, 4.1, 5.0)
@@ -57,10 +56,10 @@ def boss_by_id(boss_id: str) -> dict | None:
     hp = int((850 + tier * 520 + (index % 10) * 115) * archetype[4])
     attack = int((24 + tier * 13 + (index % 10) * 3) * archetype[4])
     skills = [
-        {"id": f"{archetype[0]}_strike", "kind": "damage", "power": attack, "cooldown": 2},
-        {"id": f"{archetype[0]}_surge", "kind": "burst", "power": int(attack * 1.65), "cooldown": 4},
-        {"id": f"{archetype[0]}_ward", "kind": "guard", "power": int(hp * 0.035), "cooldown": 5},
-        {"id": f"{archetype[0]}_hex", "kind": "debuff", "power": int(attack * 0.7), "cooldown": 3},
+        {"id": f"{archetype[0]}_{index}_strike", "kind": "damage", "power": attack, "cooldown": 2},
+        {"id": f"{archetype[0]}_{index}_surge", "kind": "burst", "power": int(attack * 1.65), "cooldown": 4},
+        {"id": f"{archetype[0]}_{index}_ward", "kind": "guard", "power": int(hp * 0.035), "cooldown": 5},
+        {"id": f"{archetype[0]}_{index}_hex", "kind": "debuff", "power": int(attack * 0.7), "cooldown": 3},
     ]
     if archetype[3] == "summoner":
         skills.append({"id": "summon_minions", "kind": "summon", "power": int(attack * 0.55), "cooldown": 5})
