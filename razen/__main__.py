@@ -10,10 +10,12 @@ from razen.bot.handlers import register_text_handlers
 from razen.config import get_settings
 from razen.repositories.gameplay import GameplayRepository
 from razen.repositories.players import PlayerRepository
+from razen.repositories.operations import OperationsRepository
 from razen.repositories.world_economy import WorldEconomyRepository
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
 from razen.services.players import PlayerService
+from razen.services.operations import OperationsService
 from razen.services.world_economy import WorldEconomyService
 
 
@@ -26,16 +28,19 @@ async def main() -> None:
     players = PlayerRepository(database)
     gameplay_repository = GameplayRepository(database)
     world_repository = WorldEconomyRepository(database)
+    operations_repository = OperationsRepository(database)
     await players.ensure_indexes()
     await gameplay_repository.ensure_indexes()
     await world_repository.ensure_indexes()
+    await operations_repository.ensure_indexes()
 
     gameplay = GameplayService(gameplay_repository)
     world = WorldEconomyService(world_repository, gameplay)
+    operations = OperationsService(operations_repository, settings.admin_id_set)
     bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher()
     register_text_handlers(
-        dispatcher, PlayerService(players), GrimoireService(players), gameplay, world
+        dispatcher, PlayerService(players), GrimoireService(players), gameplay, world, operations
     )
 
     try:
