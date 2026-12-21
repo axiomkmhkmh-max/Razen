@@ -1,7 +1,6 @@
 """Persistent staged runs for all generated dungeons."""
 from datetime import UTC, datetime
 
-from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from razen.data.content_catalog import boss_by_id, dungeon_by_id
