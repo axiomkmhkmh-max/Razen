@@ -5,9 +5,11 @@ from contextvars import ContextVar
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.methods import SendMessage
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
+from razen.locales import en, fa
 
 BLUE, GREEN, RED = "primary", "success", "danger"
 PREFIX = "p:"
+REG_PREFIX = "r:"
 
 # key: (Persian label, English label, Persian command, English command, color)
 BUTTONS = {
@@ -134,6 +136,46 @@ def keyboard(panel: str, locale: str) -> InlineKeyboardMarkup:
     ])
 
 
+
+REGISTRATION_BUTTONS = {
+    "region:clover": ("🍀 پادشاهی شبدر", "🍀 Clover Kingdom", "success"),
+    "region:heart": ("💧 پادشاهی قلب", "💧 Heart Kingdom", "primary"),
+    "region:diamond": ("💎 پادشاهی الماس", "💎 Diamond Kingdom", "primary"),
+    "region:spade": ("♠️ پادشاهی خاج", "♠️ Spade Kingdom", "danger"),
+    "style:aggressive": ("⚔️ تهاجمی", "⚔️ Aggressive", "danger"),
+    "style:defensive": ("🛡 دفاعی", "🛡 Defensive", "primary"),
+    "style:tactical": ("✦ تاکتیکی", "✦ Tactical", "success"),
+    "confirm": ("✅ تأیید و ساخت شخصیت", "✅ Confirm & create", "success"),
+    "back": ("↩️ بازگشت", "↩️ Back", "primary"),
+    "cancel": ("✖️ لغو ثبت‌نام", "✖️ Cancel registration", "danger"),
+}
+
+def registration_keyboard(step: str, locale: str) -> InlineKeyboardMarkup:
+    index = 0 if locale == "fa" else 1
+    if step == "awaiting_region":
+        rows = [["region:clover", "region:heart"], ["region:diamond", "region:spade"], ["cancel"]]
+    elif step == "awaiting_style":
+        rows = [["style:aggressive", "style:defensive"], ["style:tactical"], ["back", "cancel"]]
+    elif step == "awaiting_name":
+        rows = [["back", "cancel"]]
+    else:
+        rows = [["confirm"], ["back", "cancel"]]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=REGISTRATION_BUTTONS[key][index],
+                              style=REGISTRATION_BUTTONS[key][2], callback_data=REG_PREFIX+key)
+         for key in row] for row in rows
+    ])
+
+def registration_prompt(locale: str, step: str, data: dict) -> str:
+    catalog = fa.MESSAGES if locale == "fa" else en.MESSAGES
+    keys = {"awaiting_region":"registration_intro", "awaiting_style":"registration_style",
+            "awaiting_name":"registration_name", "awaiting_confirm":"registration_preview"}
+    values = {"name":data.get("name",""),
+              "region":catalog.get("region_"+str(data.get("region")),data.get("region","")),
+              "style":catalog.get("style_"+str(data.get("combat_style")),data.get("combat_style",""))}
+    return catalog[keys.get(step,"registration_intro")].format(**values)
+
+
 def setup_panels(dispatcher: Dispatcher, bot: Bot, players, locale_for) -> None:
     current: ContextVar[tuple[int, str, str] | None] = ContextVar("panel", default=None)
 
@@ -150,9 +192,15 @@ def setup_panels(dispatcher: Dispatcher, bot: Bot, players, locale_for) -> None:
         context = current.get()
         if (context and isinstance(method, SendMessage) and method.reply_markup is None
                 and method.chat_id == context[0]):
-            panel = panel_for(context[1])
-            if panel and not await players.registration_pending(context[0]):
-                method = method.model_copy(update={"reply_markup": keyboard(panel, context[2])})
+            pending = await players.registration_pending(context[0])
+            if pending:
+                session = await players.registration_state(context[0])
+                step = (session or {}).get("step", "awaiting_region")
+                method = method.model_copy(update={"reply_markup": registration_keyboard(step, context[2])})
+            else:
+                panel = panel_for(context[1])
+                if panel:
+                    method = method.model_copy(update={"reply_markup": keyboard(panel, context[2])})
         return await make_request(bot_, method)
 
     router = Router()
@@ -165,8 +213,42 @@ def setup_panels(dispatcher: Dispatcher, bot: Bot, players, locale_for) -> None:
             await callback.answer()
             return
         locale = locale_for(callback.from_user.language_code, "fa")
+        if callback.data.startswith(REG_PREFIX):
+            if not await players.registration_pending(callback.from_user.id):
+                await callback.answer("این مرحله منقضی شده است." if locale == "fa" else "This step expired.", show_alert=True)
+                return
+            action = callback.data.removeprefix(REG_PREFIX)
+            values = {
+                "region:clover": "پادشاهی شبدر" if locale == "fa" else "clover",
+                "region:heart": "پادشاهی قلب" if locale == "fa" else "heart",
+                "region:diamond": "پادشاهی الماس" if locale == "fa" else "diamond",
+                "region:spade": "پادشاهی خاج" if locale == "fa" else "spade",
+                "style:aggressive": "تهاجمی" if locale == "fa" else "aggressive",
+                "style:defensive": "دفاعی" if locale == "fa" else "defensive",
+                "style:tactical": "تاکتیکی" if locale == "fa" else "tactical",
+                "confirm": "تأیید" if locale == "fa" else "confirm",
+                "back": "بازگشت" if locale == "fa" else "back",
+                "cancel": "لغو ثبت نام" if locale == "fa" else "cancel registration",
+            }
+            await callback.answer()
+            status, data = await players.submit_registration(callback.from_user.id, values[action], locale)
+            catalog = fa.MESSAGES if locale == "fa" else en.MESSAGES
+            if status == "created":
+                await message.answer(catalog["registration_complete"].format(
+                    name=data["name"], region=catalog.get("region_"+data["region"],data["region"]),
+                    style=catalog.get("style_"+data["combat_style"],data["combat_style"])))
+            elif status == "cancelled":
+                await message.answer(catalog["registration_cancelled"])
+            elif status == "step":
+                await message.answer(registration_prompt(locale, data.get("step","awaiting_region"), data),
+                                     reply_markup=registration_keyboard(data.get("step","awaiting_region"), locale))
+            else:
+                key = {"invalid_region":"registration_region_invalid","invalid_style":"registration_style_invalid",
+                       "confirm_required":"registration_confirm_required","taken":"name_taken"}.get(status,"registration_missing")
+                await message.answer(catalog[key])
+            return
         if await players.registration_pending(callback.from_user.id):
-            text = "اول اسم شخصیتت رو بنویس." if locale == "fa" else "Type your name first."
+            text = "ابتدا مرحله ثبت‌نام را کامل کن." if locale == "fa" else "Complete registration first."
             await callback.answer(text, show_alert=True)
             return
         await callback.answer()
