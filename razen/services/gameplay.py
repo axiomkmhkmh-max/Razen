@@ -3,6 +3,8 @@
 import re
 
 from razen.data.enemies import ENEMIES
+from razen.data.endgame import EQUIPMENT
+from razen.domain.operations import equipment_bonuses
 from razen.data.spells import SPELLS
 from razen.domain.combat import resolve_turn
 from razen.repositories.gameplay import GameplayRepository
@@ -43,7 +45,9 @@ class GameplayService:
         enemy_key = "ancient_guardian" if level >= 8 else "forest_beast" if level >= 4 else "rogue_mage"
         enemy = ENEMIES[enemy_key]
         locale = player.get("locale", "fa")
-        stats = player.get("stats", {})
+        stats = dict(player.get("stats", {}))
+        for stat, bonus in equipment_bonuses(player.get("equipment", {}), EQUIPMENT).items():
+            stats[stat] = stats.get(stat, 0) + bonus
         battle = {
             "enemy": enemy_key,
             "enemy_name": enemy["fa"] if locale == "fa" else enemy["en"],
@@ -74,7 +78,9 @@ class GameplayService:
             or spell["level"] > player.get("level", 1)
         ):
             return "unknown_spell", battle
-        stats = player.get("stats", {})
+        stats = dict(player.get("stats", {}))
+        for stat, bonus in equipment_bonuses(player.get("equipment", {}), EQUIPMENT).items():
+            stats[stat] = stats.get(stat, 0) + bonus
         result = resolve_turn(
             action=action,
             player_hp=battle["player_hp"],
