@@ -85,8 +85,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         lines = [messages(locale)["spellbook_title"]]
         for key, spell in spells:
             lines.append(f"• {spell['fa'] if locale == 'fa' else spell['en']} — {key} | MP {spell['mana']}")
-        await message.answer("
-".join(lines))
+        await message.answer("\n".join(lines))
 
     async def start_battle(message: Message, locale: str) -> None:
         started, battle = await game.start_battle(message.from_user.id)
@@ -144,8 +143,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             elif item_by_id(key):
                 generated = item_by_id(key)
                 lines.append(f"• {key} [{generated['rank']}/{generated['slot']}] × {quantity}")
-        await message.answer("
-".join(lines))
+        await message.answer("\n".join(lines))
 
     async def gather(message: Message, locale: str, region: str) -> None:
         status, amount, player = await world.gather(message.from_user.id, region)
@@ -187,8 +185,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         for listing in listings:
             item = ITEM_NAMES.get(listing["item"], (listing["item"], listing["item"]))
             lines.append(f"#{listing['_id']} — {item[0 if locale == 'fa' else 1]} × {listing['quantity']} — {listing['price']} gold")
-        await message.answer("
-".join(lines))
+        await message.answer("\n".join(lines))
 
 
     async def boss_status(message: Message, locale: str) -> None:
@@ -215,8 +212,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         lines = [messages(locale)["leaderboard_title"]]
         for index, player in enumerate(ranked, 1):
             lines.append(f"{index}. {player.get('name', 'Mage')} — Lv.{player.get('level', 1)}")
-        await message.answer("
-".join(lines))
+        await message.answer("\n".join(lines))
 
     async def event_status(message: Message, locale: str) -> None:
         event = await operations.active_event()
@@ -243,8 +239,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         lines = [messages(locale)["squad_rank_title"]]
         for index, squad in enumerate(squads, 1):
             lines.append(f"{index}. {squad['name']} — {squad.get('reputation', 0)} RP")
-        await message.answer("
-".join(lines))
+        await message.answer("\n".join(lines))
 
     async def admin_status(message: Message, locale: str) -> None:
         allowed, status = await operations.admin_world_status(message.from_user.id)
@@ -391,8 +386,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         ]
         for skill in boss["skills"]:
             lines.append(f"• {skill['id']} — {skill['kind']} | {skill['power']} DMG/Power | CD {skill['cooldown']}")
-        await message.answer("
-".join(lines))
+        await message.answer("\n".join(lines))
 
     async def inspect_dungeon(message: Message, locale: str, dungeon_id: str) -> None:
         dungeon_data = dungeon_by_id(dungeon_id)
