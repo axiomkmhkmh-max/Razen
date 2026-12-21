@@ -1,9 +1,9 @@
 """Explicit phrase router for localized, keyboard-free gameplay."""
 
-from dataclasses import dataclass
 import re
 import unicodedata
 from collections.abc import Callable
+from dataclasses import dataclass
 
 
 def normalize_phrase(value: str) -> str:
