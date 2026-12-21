@@ -10,15 +10,18 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 - **Interface:** word-based chat interaction. Gameplay navigation has no reply keyboards or inline keyboards.
 - **Locales:** Persian and English are first-class languages.
 
-## Implemented foundation
+## Implemented systems
 
-- Python 3.11+ project, aiogram 3 and asynchronous PyMongo.
-- Persian and English exact-phrase routing.
-- Persistent player registration sessions and unique player/name indexes.
-- Initial character creation and profile lookup.
-- One-time random grimoire ceremony with server-side rarity and magic-affinity selection.
-- Atomic conditional database update prevents a player receiving multiple grimoires through simultaneous requests.
-- Tests for phrase normalization, player registration and grimoire award rules.
+- Python 3.11+, aiogram 3 and asynchronous PyMongo.
+- Persian/English exact-phrase routing, persistent registration sessions and unique player/name indexes.
+- One-time random grimoire award with atomic persistence.
+- Character progression domain rules, experience awards and derived base-stat growth.
+- Starter spell catalogue filtered by grimoire affinity and player level.
+- Server-authoritative turn combat with mana costs, attack, guard and healing actions.
+- Persistent battle sessions stored per player.
+- Shared world exploration counters and region records.
+- Initial magic-knight squad creation, membership and five-member capacity.
+- Automated tests for phrase routing, grimoire rules, progression and combat.
 - GitHub Actions CI using Ruff and pytest.
 
 ## Current text interactions
@@ -28,9 +31,19 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 | شروع ماجراجویی | begin adventure | Begin character registration |
 | دنیای من | my world | Show character profile |
 | مراسم گریمور | grimoire ceremony | Receive the one-time random grimoire |
-| راهنما | help | Show available phrases |
+| تمرین جادو | train magic | Gain 25 experience |
+| دفتر جادو | spellbook | View spells unlocked by affinity and level |
+| شروع نبرد | start battle | Start a persisted test encounter |
+| ضربه / دفاع | strike / guard | Choose a combat action |
+| جادو fire_bolt | cast fire_bolt | Cast an available spell |
+| اکتشاف | explore | Record exploration in the shared world |
+| جنگل زمرد | emerald forest | Explore a named region |
+| ویرانه‌های باستانی | ancient ruins | Explore a named region |
+| ساخت جوخه NAME | create squad NAME | Create a squad |
+| عضویت جوخه NAME | join squad NAME | Join a squad |
+| جوخه من | my squad | View squad details |
 
-The grimoire rarity weights currently total 100 relative points: one-leaf 8, two-leaf 18, three-leaf 65, four-leaf 8, five-leaf 1. These are initial balance values and will be tuned through gameplay testing. They are not a promise of any particular real-world outcome.
+Spell keys currently available are defined in `razen/data/spells.py`. A spell can only be cast when its affinity matches the player's grimoire and its level requirement is met.
 
 ## Architecture
 
