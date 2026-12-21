@@ -26,6 +26,7 @@ async def main() -> None:
     settings = get_settings()
     logging.basicConfig(level=settings.log_level.upper())
 
+    bot = Bot(token=settings.bot_token)
     client = AsyncMongoClient(settings.mongodb_uri)
     database = client[settings.mongodb_database]
     players = PlayerRepository(database)
@@ -43,10 +44,12 @@ async def main() -> None:
     dungeon_runs = DungeonRunService(database)
     await dungeon_runs.ensure_indexes()
 
-    operations = OperationsService(operations_repository, settings.admin_id_set)
+    operations = OperationsService(
+        operations_repository, settings.admin_id_set,
+        bot=bot, log_channel_id=settings.log_channel_id_value,
+    )
     gameplay = GameplayService(gameplay_repository, operations)
     world = WorldEconomyService(world_repository, gameplay, operations)
-    bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher()
     register_text_handlers(
         dispatcher, PlayerService(players), GrimoireService(players), gameplay,
