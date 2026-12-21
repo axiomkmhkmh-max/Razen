@@ -182,4 +182,16 @@ MESSAGES = {
     "maintenance_active": "The game world is temporarily under maintenance. Please try again later.",
     "maintenance_format": "Format: admin maintenance on or admin maintenance off",
     "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
+
+    "admin_panel": "RAZEN OPERATIONS CENTER | ACCESS: {role}\nRoot owner: {owner}\nPlayers: {players}\nActive bosses: {bosses}\nActive events: {events}\nAudit records: {audits}\n\nCommands:\nadmin item list\nsearch item NAME_OR_ID\ngrant item PLAYER_ID ITEM_ID AMOUNT\ngrant tokens PLAYER_ID AMOUNT\ncreate gift CODE TOKENS GOLD USES [HOURS]\nredeem CODE (players)\nset level PLAYER_ID LEVEL\nbroadcast TEXT\nadmin maintenance on/off",
+    "admin_token_format": "Format: grant tokens PLAYER_ID AMOUNT",
+    "admin_gift_format": "Format: create gift CODE TOKENS GOLD USES [HOURS]. At least one reward must be greater than zero.",
+    "admin_item_format": "Format: grant item PLAYER_ID ITEM_ID AMOUNT",
+    "admin_items_title": "RAZEN item catalogue:",
+    "admin_items_empty": "No matching items were found.",
+    "gift_code_exists": "That gift code already exists.",
+    "gift_code_created": "Gift code created successfully.",
+    "gift_code_invalid": "This gift code is invalid, expired, exhausted, or already redeemed by you.",
+    "gift_code_redeemed": "Gift code redeemed. Your rewards have been added.",
+
 }
