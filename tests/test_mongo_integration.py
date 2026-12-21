@@ -11,7 +11,6 @@ from razen.services.coop_raids import CoopRaidService
 from razen.services.dungeon_runs import DungeonRunService
 from razen.services.operations import OperationsService
 
-
 @pytest.mark.asyncio
 async def test_coop_raid_persistence_and_role_round():
     uri = os.getenv("RAZEN_TEST_MONGODB_URI")
@@ -41,7 +40,6 @@ async def test_coop_raid_persistence_and_role_round():
     finally:
         await client.drop_database(database.name)
         await client.close()
-
 
 
 @pytest.mark.asyncio
@@ -76,7 +74,7 @@ async def test_coop_raid_concurrent_join_cap_and_actions():
                              "strike" if role == "striker" else "mark")
             for player_id, role in current["members"].items()
         }
-        await __import__("asyncio").gather(*(
+        await asyncio.gather(*(
             service.act(raid_id, player_id, action)
             for player_id, action in actions.items()
         ))
@@ -86,7 +84,6 @@ async def test_coop_raid_concurrent_join_cap_and_actions():
     finally:
         await client.drop_database(database.name)
         await client.close()
-
 
 
 @pytest.mark.asyncio
@@ -116,7 +113,6 @@ async def test_branching_dungeon_choice_persists_route_effects():
     finally:
         await client.drop_database(database.name)
         await client.close()
-
 
 @pytest.mark.asyncio
 async def test_admin_world_controls_persist_and_enforce_allowlist():
