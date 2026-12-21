@@ -97,12 +97,10 @@ class OperationsService:
         query.update({f"items.{key}": {"$gte": amount}
                       for key, amount in item["cost"].items()})
         increments = {f"items.{key}": -amount for key, amount in item["cost"].items()}
+        increments[f"items.{item_key}"] = increments.get(f"items.{item_key}", 0) + 1
         consumed = await self.repo.inventory.update_one(query, {"$inc": increments})
         if consumed.modified_count != 1:
             return "materials_low"
-        await self.repo.inventory.update_one(
-            {"telegram_id": telegram_id}, {"$inc": {f"items.{item_key}": 1}}
-        )
         await self.repo.audit_action(telegram_id, "forge", "success", {"item": item_key})
         return "forged"
 
