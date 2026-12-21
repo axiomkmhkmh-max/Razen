@@ -95,6 +95,12 @@ class OperationsRepository:
             )
         return True
 
+    async def add_squad_reputation(self, squad_name: str, amount: int) -> None:
+        await self.squads.update_one(
+            {"name_normalized": squad_name},
+            {"$inc": {"reputation": amount}},
+        )
+
     async def squad_leaderboard(self, limit: int = 10) -> list[dict]:
         cursor = self.squads.find({}, {"name": 1, "level": 1, "reputation": 1, "members": 1})
         cursor = cursor.sort([("reputation", -1), ("level", -1)]).limit(limit)
