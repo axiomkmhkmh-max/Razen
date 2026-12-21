@@ -4,8 +4,7 @@ from contextvars import ContextVar
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.methods import SendMessage
-from aiogram.types import (CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup,
-                           Message, Update)
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
 
 BLUE, GREEN, RED = "primary", "success", "danger"
 PREFIX = "p:"

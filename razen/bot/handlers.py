@@ -55,6 +55,8 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             name=player["name"], level=player["level"],
             grimoire=grimoire.get("rarity", "unknown") if grimoire else "none",
             affinity=grimoire.get("affinity", "unknown") if grimoire else "none",
+            region=messages(locale).get("region_" + player.get("region", "clover"), player.get("region", "clover")),
+            style=messages(locale).get("style_" + player.get("combat_style", "tactical"), player.get("combat_style", "tactical")),
             xp=player.get("experience", 0),
         ))
 
@@ -63,7 +65,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             await show_profile(message, locale)
             return
         await players.begin_registration(message.from_user.id, locale)
-        await message.answer(messages(locale)["registration_name"])
+        await message.answer(messages(locale)["registration_intro"])
 
     async def grimoire_ceremony(message: Message, locale: str) -> None:
         status, award = await grimoires.award_once(message.from_user.id)
@@ -687,10 +689,40 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             await message.answer(messages(locale)["player_banned"])
             return
         if await players.registration_pending(message.from_user.id):
-            result = await players.register_name(message.from_user.id, message.text, locale)
-            key = {"created": "registration_complete", "invalid": "name_invalid",
-                   "taken": "name_taken"}[result]
-            await message.answer(messages(locale)[key])
+            status, data = await players.submit_registration(message.from_user.id, message.text, locale)
+            prompts = {
+                "step": {
+                    "awaiting_region": "registration_region",
+                    "awaiting_style": "registration_style",
+                    "awaiting_name": "registration_name",
+                    "awaiting_confirm": "registration_preview",
+                },
+            }
+            if status == "step":
+                key = prompts["step"].get(data.get("step"), "registration_intro")
+                values = {
+                    "name": data.get("name", ""),
+                    "region": messages(locale).get("region_" + str(data.get("region")), data.get("region", "")),
+                    "style": messages(locale).get("style_" + str(data.get("combat_style")), data.get("combat_style", "")),
+                }
+                await message.answer(messages(locale)[key].format(**values))
+            elif status == "created":
+                await message.answer(messages(locale)["registration_complete"].format(
+                    name=data["name"],
+                    region=messages(locale).get("region_" + data["region"], data["region"]),
+                    style=messages(locale).get("style_" + data["combat_style"], data["combat_style"]),
+                ))
+            else:
+                key = {
+                    "cancelled": "registration_cancelled",
+                    "invalid_region": "registration_region_invalid",
+                    "invalid_style": "registration_style_invalid",
+                    "invalid_name": "name_invalid",
+                    "taken": "name_taken",
+                    "confirm_required": "registration_confirm_required",
+                    "missing": "registration_missing",
+                }.get(status, "registration_missing")
+                await message.answer(messages(locale)[key])
             return
 
         phrase = message.text.strip()
