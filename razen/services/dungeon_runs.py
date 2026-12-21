@@ -81,9 +81,13 @@ class DungeonRunService:
         turn = int(run.get("turn", 0)) + 1
         boss_phase = bool(run["boss_phase"])
         stage = int(run["stage"])
+        stage_hp = int(run["stage_hp"])
+        boss_hp = int(run["boss_hp"])
+        boss_skill = run.get("last_boss_skill", "—")
+
         if boss_phase:
             result = resolve_boss_round(
-                boss=run["boss"], boss_hp=int(run["boss_hp"]),
+                boss=run["boss"], boss_hp=boss_hp,
                 player_hp=int(run["player_hp"]), player_mana=int(run["player_mana"]),
                 strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
                 action=action, turn=turn, spell=spell,
@@ -93,10 +97,9 @@ class DungeonRunService:
             boss_hp = result["boss_hp"]
             player_hp = result["player_hp"]
             mana = result["player_mana"]
+            boss_skill = result["boss_skill"]
             status = "cleared" if result["message"] == "victory" else (
                 "lost" if result["message"] == "defeat" else "active")
-            stage_hp = int(run["stage_hp"])
-            boss_skill = result["boss_skill"]
         else:
             style = {
                 "puzzle": "arcane", "survival": "guardian", "hunt": "brute",
@@ -104,7 +107,7 @@ class DungeonRunService:
             }.get(run["dungeon"]["type"], "balanced")
             result = resolve_turn(
                 action=action, player_hp=int(run["player_hp"]),
-                player_mana=int(run["player_mana"]), enemy_hp=int(run["stage_hp"]),
+                player_mana=int(run["player_mana"]), enemy_hp=stage_hp,
                 strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
                 spell=spell, enemy_attack=int(run["dungeon"]["hazard_damage"]),
                 enemy_style=style, turn_number=turn, gear_effects=effects,
@@ -112,33 +115,14 @@ class DungeonRunService:
             if result.message_key == "low_mana":
                 return "low_mana", run
             player_hp, mana, stage_hp = result.player_hp, result.player_mana, result.enemy_hp
-            boss_hp = int(run["boss_hp"])
             status = "lost" if player_hp <= 0 else "active"
-            boss_skill = run.get("last_boss_skill", "—")
-        else:
-            style = {
-                "puzzle": "arcane", "survival": "guardian", "hunt": "brute",
-                "siege": "brute", "rift": "arcane", "raid": "guardian",
-            }.get(run["dungeon"]["type"], "balanced")
-            result = resolve_turn(
-                action=action, player_hp=int(run["player_hp"]),
-                player_mana=int(run["player_mana"]), enemy_hp=int(run["stage_hp"]),
-                strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
-                spell=spell, enemy_attack=int(run["dungeon"]["hazard_damage"]),
-                enemy_style=style, turn_number=turn, gear_effects=effects,
-            )
-            if result.message_key == "low_mana":
-                return "low_mana", run
-            player_hp, mana, stage_hp = result.player_hp, result.player_mana, result.enemy_hp
-            boss_hp = int(run["boss_hp"])
-            status = "lost" if player_hp <= 0 else "active"
-            boss_skill = run.get("last_boss_skill", "—")
             if stage_hp <= 0 and status == "active":
                 if stage >= int(run["dungeon"]["stages"]):
                     boss_phase = True
                 else:
                     stage += 1
                     stage_hp = 35 + int(run["dungeon"]["tier"]) * 22
+
         revision = int(run.get("revision", 0))
         update = {
             "$set": {
