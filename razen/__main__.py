@@ -9,13 +9,13 @@ from pymongo import AsyncMongoClient
 from razen.bot.handlers import register_text_handlers
 from razen.config import get_settings
 from razen.repositories.gameplay import GameplayRepository
-from razen.repositories.players import PlayerRepository
 from razen.repositories.operations import OperationsRepository
+from razen.repositories.players import PlayerRepository
 from razen.repositories.world_economy import WorldEconomyRepository
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
-from razen.services.players import PlayerService
 from razen.services.operations import OperationsService
+from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
 
 
