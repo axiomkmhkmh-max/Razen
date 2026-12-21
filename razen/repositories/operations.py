@@ -75,24 +75,51 @@ class OperationsRepository:
         return result
 
     async def distribute_boss_rewards(self, boss_document_id: str, drop: str) -> bool:
-        boss = await self.bosses.find_one_and_update(
-            {"_id": boss_document_id, "status": "defeated", "rewards_distributed": {"$ne": True}},
-            {"$set": {"rewards_distributed": True, "rewards_distributed_at": datetime.now(UTC)}},
-            return_document=ReturnDocument.AFTER,
-        )
+        boss = await self.bosses.find_one({
+            "_id": boss_document_id, "status": "defeated"
+        })
         if boss is None:
             return False
+        reward_token = boss_document_id.replace(".", "_")
         for player_key, damage in boss.get("contributions", {}).items():
             telegram_id = int(player_key)
             await self.players.update_one(
-                {"telegram_id": telegram_id},
-                {"$inc": {"gold": max(10, int(damage) // 20), "reputation": 5}},
+                {
+                    "telegram_id": telegram_id,
+                    f"world_boss_rewards.{reward_token}.currency": {"$ne": True},
+                },
+                {
+                    "$inc": {
+                        "gold": max(10, int(damage) // 20),
+                        "reputation": 5,
+                    },
+                    "$set": {
+                        f"world_boss_rewards.{reward_token}.currency": True,
+                    },
+                },
             )
             await self.inventory.update_one(
                 {"telegram_id": telegram_id},
-                {"$setOnInsert": {"created_at": datetime.now(UTC)}, "$inc": {f"items.{drop}": 1}},
+                {"$setOnInsert": {"created_at": datetime.now(UTC)}},
                 upsert=True,
             )
+            await self.inventory.update_one(
+                {
+                    "telegram_id": telegram_id,
+                    f"boss_reward_claims.{reward_token}.drop": {"$ne": True},
+                },
+                {
+                    "$inc": {f"items.{drop}": 1},
+                    "$set": {f"boss_reward_claims.{reward_token}.drop": True},
+                },
+            )
+        await self.bosses.update_one(
+            {"_id": boss_document_id, "status": "defeated"},
+            {"$set": {
+                "rewards_distributed": True,
+                "rewards_distributed_at": datetime.now(UTC),
+            }},
+        )
         return True
 
     async def add_squad_reputation(self, squad_name: str, amount: int) -> None:
