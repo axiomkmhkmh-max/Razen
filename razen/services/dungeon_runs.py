@@ -7,6 +7,7 @@ from razen.data.content_catalog import boss_by_id, dungeon_by_id
 from razen.data.endgame import EQUIPMENT
 from razen.data.spells import SPELLS
 from razen.domain.boss_combat import resolve_boss_round
+from razen.domain.coop import choose_branch
 from razen.domain.combat import resolve_turn
 from razen.domain.dungeon_mechanics import apply_stage_mechanic, build_stage_profile
 from razen.domain.operations import equipment_bonuses, equipped_item_effects
@@ -55,6 +56,8 @@ class DungeonRunService:
             "boss_hp": boss["hp"], "boss_phase": False,
             "player_hp": int(stats.get("hp", 100)), "player_mana": int(stats.get("mana", 100)),
             "turn": 0, "revision": 0, "status": "active",
+            "branch_node": "sealed_hall" if data["type"] in {"labyrinth", "puzzle"} else None,
+            "branch_history": [], "branch_modifier": None,
             "created_at": datetime.now(UTC), "updated_at": datetime.now(UTC),
         }
         try:
@@ -175,6 +178,32 @@ class DungeonRunService:
                     upsert=True,
                 )
         return status, updated
+
+
+    async def choose_path(self, telegram_id: int, choice: str) -> tuple[str, dict | None]:
+        """Persist a single branching decision for a labyrinth/puzzle dungeon."""
+        run = await self.runs.find_one({"telegram_id": telegram_id, "status": "active"})
+        if run is None:
+            return "no_run", None
+        node = run.get("branch_node")
+        if not node:
+            return "branch_unavailable", run
+        outcome = choose_branch("ancient_vault", node, choice.strip().casefold())
+        if outcome is None:
+            return "branch_invalid", run
+        history = list(run.get("branch_history", []))
+        history.append({"node": node, "choice": choice.strip().casefold(),
+                        "modifier": outcome["modifier"]})
+        updated = await self.runs.find_one_and_update(
+            {"_id": run["_id"], "revision": int(run.get("revision", 0)),
+             "status": "active", "branch_node": node},
+            {"$set": {"branch_node": outcome["node"], "branch_modifier": outcome["modifier"],
+                      "branch_history": history, "updated_at": datetime.now(UTC)},
+             "$inc": {"revision": 1}},
+        )
+        if updated is None:
+            return "battle_conflict", None
+        return "branch_chosen", await self.runs.find_one({"_id": run["_id"]})
 
     async def status(self, telegram_id: int) -> dict | None:
         return await self.runs.find_one({"telegram_id": telegram_id, "status": "active"})
