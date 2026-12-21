@@ -1,6 +1,4 @@
 """Per-dungeon stage profiles: every generated dungeon gets distinct combat pacing."""
-from __future__ import annotations
-
 
 TYPE_RULES = {
     "gauntlet": ("brute", "wave_pressure", 1.05, 1.00),
