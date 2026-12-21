@@ -81,7 +81,14 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 | انتخاب مسیر left | choose path left | Choose a branching dungeon route |
 | مدیریت تعمیرات روشن | admin maintenance on | Pause non-admin gameplay |
 | تنظیم سطح ID LEVEL | set level ID LEVEL | Admin player-level adjustment |
-| اعلان همگانی TEXT | broadcast TEXT | Admin broadcast to registered players |\n| پنل مدیریت | admin panel | Open the root/admin operations center |\n| فهرست آیتم‌های مدیریت | admin item list | Browse the admin item catalogue |\n| جستجوی آیتم TERM | search item TERM | Search generated items |\n| دادن توکن ID AMOUNT | grant tokens ID AMOUNT | Grant premium game tokens (admin) |\n| دادن آیتم ID ITEM AMOUNT | grant item ID ITEM AMOUNT | Grant a catalogue item/material (admin) |\n| ساخت کد هدیه CODE TOKENS GOLD USES [HOURS] | create gift CODE TOKENS GOLD USES [HOURS] | Create a limited-use gift code |\n| دریافت کد CODE | redeem CODE | Redeem a gift code once per player |
+| اعلان همگانی TEXT | broadcast TEXT | Admin broadcast to registered players |
+| پنل مدیریت | admin panel | Open the root/admin operations center |
+| فهرست آیتم‌های مدیریت | admin item list | Browse the admin item catalogue |
+| جستجوی آیتم TERM | search item TERM | Search generated items |
+| دادن توکن ID AMOUNT | grant tokens ID AMOUNT | Grant premium game tokens (admin) |
+| دادن آیتم ID ITEM AMOUNT | grant item ID ITEM AMOUNT | Grant a catalogue item/material (admin) |
+| ساخت کد هدیه CODE TOKENS GOLD USES [HOURS] | create gift CODE TOKENS GOLD USES [HOURS] | Create a limited-use gift code |
+| دریافت کد CODE | redeem CODE | Redeem a gift code once per player |
 
 Spell keys, enemy templates, regions, dungeon rewards and recipes are defined in versioned data modules. A spell can only be cast when its affinity matches the player's grimoire and its level requirement is met.
 
