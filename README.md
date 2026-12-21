@@ -71,6 +71,10 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 | فعال‌سازی رویداد mana_surge | start event mana_surge | Admin-only world event activation |
 | وضعیت مدیریت | admin status | Admin-only operational metrics |
 | ساخت رید boss_0001 | create raid boss_0001 | Create a cooperative raid |
+| ساخت دانجن گروهی dungeon_0008 | create coop dungeon dungeon_0008 | Create a co-op dungeon run |
+| عضویت دانجن گروهی RUN_ID healer | join coop dungeon RUN_ID healer | Join a co-op dungeon with a role |
+| حرکت دانجن گروهی RUN_ID strike | coop dungeon action RUN_ID strike | Submit a co-op dungeon action |
+| وضعیت دانجن گروهی RUN_ID | coop dungeon status RUN_ID | View co-op dungeon progress |
 | عضویت رید RAID_ID healer | join raid RAID_ID healer | Join a raid with a role |
 | حرکت رید RAID_ID strike | raid action RAID_ID strike | Submit a raid-round action |
 | انتخاب مسیر left | choose path left | Choose a branching dungeon route |
