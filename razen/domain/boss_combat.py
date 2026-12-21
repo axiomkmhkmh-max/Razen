@@ -6,7 +6,9 @@ import secrets
 
 def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana: int,
                        strength: int, defense: int, action: str, turn: int,
-                       spell: dict | None = None, gear_effects: list[dict] | None = None,\n                       critical: int = 0, speed: int = 0, magic_power: int = 0,\n                       evasion: int = 0, accuracy: int = 0, max_hp: int | None = None) -> dict:
+                       spell: dict | None = None, gear_effects: list[dict] | None = None,
+                       critical: int = 0, speed: int = 0, magic_power: int = 0,
+                       evasion: int = 0, accuracy: int = 0, max_hp: int | None = None) -> dict:
     if action not in {"strike", "guard", "dodge", "spell"}:
         raise ValueError("Unsupported boss-fight action")
     if min(boss_hp, player_hp, player_mana) < 0:
