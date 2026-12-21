@@ -1,7 +1,7 @@
 """Server-authoritative turn resolution with persistent tactical effects."""
 
-from dataclasses import dataclass
 import secrets
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
