@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from pymongo import ASCENDING, ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 
 class OperationsRepository:
@@ -25,12 +26,16 @@ class OperationsRepository:
     async def claim_cooldown(self, telegram_id: int, action: str, now: datetime,
                              seconds: int) -> bool:
         key = f"{telegram_id}:{action}"
-        await self.cooldowns.update_one(
-            {"_id": key},
-            {"$setOnInsert": {"telegram_id": telegram_id, "action": action,
-                              "cooldown_until": now}},
-            upsert=True,
-        )
+        try:
+            await self.cooldowns.update_one(
+                {"_id": key},
+                {"$setOnInsert": {"telegram_id": telegram_id, "action": action,
+                                  "cooldown_until": now}},
+                upsert=True,
+            )
+        except DuplicateKeyError:
+            # Another concurrent request initialized this cooldown record.
+            pass
         result = await self.cooldowns.find_one_and_update(
             {"_id": key, "cooldown_until": {"$lte": now}},
             {"$set": {"cooldown_until": now + timedelta(seconds=seconds)}},
