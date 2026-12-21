@@ -400,8 +400,8 @@ class OperationsService:
         if not await self.repo.claim_release_version(version.strip()):
             return "release_unchanged"
         text = (
-            "✦ به‌روزرسانی جدید RAZEN منتشر شد! ✦\\n"
-            "برای فعال‌شدن نسخه جدید، یک‌بار دستور /start را ارسال کن.\\n"
+            "✦ به‌روزرسانی جدید RAZEN منتشر شد! ✦\n"
+            "برای فعال‌شدن نسخه جدید، یک‌بار دستور /start را ارسال کن.\n"
             "اطلاعات و پیشرفت شخصیتت محفوظ است."
         )
         result = await self.admin_broadcast(self.owner_id, text)
