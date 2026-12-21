@@ -237,7 +237,7 @@ class OperationsRepository:
 
     async def redeem_gift_code(self, code: str, telegram_id: int, now: datetime) -> dict | None:
         return await self.gift_codes.find_one_and_update(
-            {"code": code, "active": True, "uses": {"$lt": "$max_uses"},
+            {"code": code, "active": True, "$expr": {"$lt": ["$uses", "$max_uses"]},
              "claimed_by": {"$ne": telegram_id},
              "$or": [{"expires_at": None}, {"expires_at": {"$gt": now}}]},
             {"$inc": {"uses": 1}, "$addToSet": {"claimed_by": telegram_id}},
