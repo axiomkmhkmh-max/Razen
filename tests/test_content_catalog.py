@@ -1,0 +1,31 @@
+from razen.data.content_catalog import (
+    boss_by_id, catalogue_counts, dungeon_by_id, item_by_id, list_catalogue,
+)
+
+
+def test_catalogue_has_requested_cardinalities_and_stable_ids():
+    assert catalogue_counts() == {"bosses": 400, "dungeons": 1000, "items": 20000}
+    assert boss_by_id("boss_0001")["hp"] > 0
+    assert boss_by_id("boss_0400")["skills"]
+    assert dungeon_by_id("dungeon_1000")["mechanics"]
+    assert item_by_id("item_20000")["stats"]
+
+
+def test_catalogue_rejects_out_of_range_or_malformed_ids():
+    assert boss_by_id("boss_0401") is None
+    assert dungeon_by_id("dungeon_0000") is None
+    assert item_by_id("item_20001") is None
+
+
+def test_generated_items_have_real_stats_effects_and_economy_values():
+    items = list_catalogue("item", 0, 100)
+    assert len(items) == 100
+    assert all(item["stats"] and item["effect"] and item["sell_value"] > 0 for item in items)
+    assert len({item["id"] for item in items}) == 100
+
+
+def test_generated_bosses_have_unique_profiles_and_skill_sets():
+    bosses = list_catalogue("boss", 0, 400)
+    assert len(bosses) == 400
+    assert len({boss["archetype"] for boss in bosses}) == 10
+    assert all(len(boss["skills"]) >= 4 and boss["attack"] > 0 for boss in bosses)
