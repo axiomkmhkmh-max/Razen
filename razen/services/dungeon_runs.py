@@ -7,8 +7,8 @@ from razen.data.content_catalog import boss_by_id, dungeon_by_id
 from razen.data.endgame import EQUIPMENT
 from razen.data.spells import SPELLS
 from razen.domain.boss_combat import resolve_boss_round
-from razen.domain.coop import choose_branch
 from razen.domain.combat import resolve_turn
+from razen.domain.coop import choose_branch
 from razen.domain.dungeon_mechanics import apply_stage_mechanic, build_stage_profile
 from razen.domain.operations import equipment_bonuses, equipped_item_effects
 
