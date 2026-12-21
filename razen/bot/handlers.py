@@ -184,12 +184,14 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
                     hp=battle["player_hp"], enemy_hp=battle["enemy_hp"],
                     mana=battle["player_mana"]))
             return
-        if phrase.startswith("ساخت جوخه "):
-            created = await game.create_squad(message.from_user.id, phrase[len("ساخت جوخه "):])
+        create_prefix = "ساخت جوخه " if locale == "fa" else "create squad "
+        join_prefix = "عضویت جوخه " if locale == "fa" else "join squad "
+        if phrase.casefold().startswith(create_prefix.casefold()):
+            created = await game.create_squad(message.from_user.id, phrase[len(create_prefix):])
             await message.answer(messages(locale)["squad_created"] if created else messages(locale)["squad_failed"])
             return
-        if phrase.startswith("عضویت جوخه "):
-            joined = await game.join_squad(message.from_user.id, phrase[len("عضویت جوخه "):])
+        if phrase.casefold().startswith(join_prefix.casefold()):
+            joined = await game.join_squad(message.from_user.id, phrase[len(join_prefix):])
             await message.answer(messages(locale)["squad_joined"] if joined else messages(locale)["squad_failed"])
             return
 
