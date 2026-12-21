@@ -2,14 +2,11 @@
 from __future__ import annotations
 
 from razen.data.content_catalog import RANK_MULTIPLIERS, item_by_id
+from razen.domain.coop import item_power_budget
 
 
 def item_power_score(item: dict) -> float:
-    stats = item.get("stats", {})
-    stat_score = sum(max(0, float(value)) * 1.0 for value in stats.values())
-    effect_score = max(0, float(item.get("effect_power", 0))) * 1.5
-    rank_scale = RANK_MULTIPLIERS[int(item.get("rank_index", 0))]
-    return round((stat_score + effect_score) / rank_scale, 3)
+    return float(item_power_budget(item))
 
 
 def recommended_sell_value(item: dict) -> int:
