@@ -46,7 +46,7 @@ class WorldEconomyRepository:
 
     async def spend_gold(self, telegram_id: int, amount: int) -> bool:
         result = await self.players.update_one(
-            {"telegram_id": telegram_id, "gold": {"$gte": amount}},
+            {"telegram_id": telegram_id, "$or": [{"gold": {"$gte": amount}}, {"gold": {"$exists": False}, "$expr": {"$lte": [amount, 100]}}]},
             {"$inc": {"gold": -amount}, "$set": {"updated_at": datetime.now(UTC)}},
         )
         return result.modified_count == 1
