@@ -96,7 +96,10 @@ class GameplayService:
             enemy_status_turns=battle.get("enemy_status_turns", 0),
             enemy_style=battle.get("enemy_style", "balanced"),
             turn_number=int(battle.get("turn", 0)) + 1,
-            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),\n            critical=stats.get("critical", 0), speed=stats.get("speed", 0),\n            magic_power=stats.get("magic_power", 0), evasion=stats.get("evasion", 0),\n            accuracy=stats.get("accuracy", 0), max_hp=stats.get("hp", 100),
+            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),
+            critical=stats.get("critical", 0), speed=stats.get("speed", 0),
+            magic_power=stats.get("magic_power", 0), evasion=stats.get("evasion", 0),
+            accuracy=stats.get("accuracy", 0), max_hp=stats.get("hp", 100),
         )
         battle.update({
             "player_hp": result.player_hp,
