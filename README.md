@@ -29,6 +29,7 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 - Equipment forging and equipping, with conditional material consumption.
 - Player and squad leaderboards for competitive progression.
 - Atomic action cooldown records and append-only audit events for anti-abuse visibility.
+- Optional Telegram audit-channel notifications for admin actions, cooldowns and moderation.
 - Admin world-status metrics for players, bosses, events and audit volume.
 - Automated tests for phrase routing, grimoire rules, progression and combat.
 - GitHub Actions CI using Ruff and pytest.
