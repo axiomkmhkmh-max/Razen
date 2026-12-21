@@ -30,7 +30,8 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 - Player and squad leaderboards for competitive progression.
 - Atomic action cooldown records and append-only audit events for anti-abuse visibility.
 - Optional Telegram audit-channel notifications for admin actions, cooldowns and moderation.
-- Admin world-status metrics, persistent maintenance switch, player-level controls and bounded concurrent broadcast.
+- Admin operations center with root-owner access, player/world metrics, persistent maintenance switch, player-level controls, audited token/item grants, item-catalogue search, gift-code creation/redemption with use limits and optional expiry, and bounded concurrent broadcasts.
+- Deployment-version release announcements: registered players are notified once per deployed version and asked to send `/start` to refresh the bot session.
 - Persistent role-based cooperative raids with tank/healer/striker/support contributions, one-action-per-round locking, boss retaliation and party defeat.
 - Branching dungeon routes with persisted decisions, route-specific HP/mana and reward modifiers.
 - Normalized item power/economy diagnostics and exhaustive metadata validation across the generated catalogue.
@@ -80,7 +81,7 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 | انتخاب مسیر left | choose path left | Choose a branching dungeon route |
 | مدیریت تعمیرات روشن | admin maintenance on | Pause non-admin gameplay |
 | تنظیم سطح ID LEVEL | set level ID LEVEL | Admin player-level adjustment |
-| اعلان همگانی TEXT | broadcast TEXT | Admin broadcast to registered players |
+| اعلان همگانی TEXT | broadcast TEXT | Admin broadcast to registered players |\n| پنل مدیریت | admin panel | Open the root/admin operations center |\n| فهرست آیتم‌های مدیریت | admin item list | Browse the admin item catalogue |\n| جستجوی آیتم TERM | search item TERM | Search generated items |\n| دادن توکن ID AMOUNT | grant tokens ID AMOUNT | Grant premium game tokens (admin) |\n| دادن آیتم ID ITEM AMOUNT | grant item ID ITEM AMOUNT | Grant a catalogue item/material (admin) |\n| ساخت کد هدیه CODE TOKENS GOLD USES [HOURS] | create gift CODE TOKENS GOLD USES [HOURS] | Create a limited-use gift code |\n| دریافت کد CODE | redeem CODE | Redeem a gift code once per player |
 
 Spell keys, enemy templates, regions, dungeon rewards and recipes are defined in versioned data modules. A spell can only be cast when its affinity matches the player's grimoire and its level requirement is met.
 
@@ -104,7 +105,7 @@ tests/                 automated tests
 Python 3.11+ and MongoDB are required.
 
 1. Copy `.env.example` to `.env`.
-2. Set `BOT_TOKEN` and `MONGODB_URI`. For admin-only actions, set `ADMIN_IDS` to a comma-separated allowlist of Telegram numeric user IDs.
+2. Set `BOT_TOKEN` and `MONGODB_URI`. The root owner defaults to Telegram ID `8766176697`; set `OWNER_ID` to override it. For additional admins, set `ADMIN_IDS` to a comma-separated allowlist of Telegram numeric user IDs.
 3. Install: `python -m pip install -e ".[dev]"`.
 4. Run: `python -m razen`.
 5. Test: `pytest -q`.
@@ -128,3 +129,4 @@ Set `LOG_CHANNEL_ID` to a Telegram channel or group ID and add the bot with perm
 - To enable the Telegram smoke test in GitHub Actions, add a dedicated test-bot token as the repository Actions secret `RAZEN_TEST_BOT_TOKEN`.
 - These live tests are skipped when their dedicated environment variables are absent. They do not use production credentials or modify production data.
 - The item balance module reports a normalized power score and recommended sell value; it is a diagnostic baseline, not a substitute for live economy telemetry and player cohort tuning.
+\n\n## Release notifications\n\nOn Railway, the bot uses `RAILWAY_GIT_COMMIT_SHA` as its deployment version by default. When a new commit is deployed, registered players receive one notification asking them to send `/start`. The version claim is persisted in MongoDB, so routine process restarts do not repeat the message. Set `APP_VERSION` only when you want to override the automatic Railway commit version.\n\n## Owner tools\n\nThe owner can open `پنل مدیریت` / `admin panel`, browse or search the 20,000-item catalogue, grant tokens and items, and create gift codes. Gift-code syntax: `ساخت کد هدیه CODE TOKENS GOLD USES [HOURS]`; set one reward to zero if only the other is needed. Players redeem with `دریافت کد CODE`. Codes are case-insensitive, limited by total uses, and optionally expire.\n
