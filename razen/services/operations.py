@@ -3,10 +3,9 @@
 import asyncio
 import logging
 import re
-import secrets
 from datetime import UTC, datetime, timedelta
 
-from razen.data.content_catalog import MATERIALS, item_by_id, list_catalogue
+from razen.data.content_catalog import MATERIALS, item_by_id
 from razen.data.endgame import EQUIPMENT, WORLD_BOSSES, WORLD_EVENTS
 from razen.domain.operations import cooldown_seconds, valid_equipment
 from razen.repositories.operations import OperationsRepository
