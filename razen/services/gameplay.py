@@ -17,10 +17,13 @@ REGIONS = {
 
 
 class GameplayService:
-    def __init__(self, repository: GameplayRepository):
+    def __init__(self, repository: GameplayRepository, operations=None):
         self.repo = repository
+        self.operations = operations
 
     async def train(self, telegram_id: int) -> tuple[dict | None, int]:
+        if self.operations is not None and not await self.operations.claim_action(telegram_id, "train"):
+            return None, -1
         player = await self.repo.add_experience(telegram_id, 25)
         return player, 25
 
