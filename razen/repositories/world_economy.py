@@ -50,6 +50,21 @@ class WorldEconomyRepository:
         result = await self.inventory.update_one(query, {"$inc": updates})
         return result.modified_count == 1
 
+    async def craft_items(self, telegram_id: int, costs: dict[str, int],
+                          outputs: dict[str, int]) -> bool:
+        query = {"telegram_id": telegram_id}
+        increments = {}
+        for key, amount in costs.items():
+            query[f"items.{key}"] = {"$gte": int(amount)}
+            increments[f"items.{key}"] = -int(amount)
+        for key, amount in outputs.items():
+            increments[f"items.{key}"] = increments.get(f"items.{key}", 0) + int(amount)
+        result = await self.inventory.update_one(
+            query,
+            {"$setOnInsert": {"created_at": datetime.now(UTC)}, "$inc": increments},
+        )
+        return result.modified_count == 1
+
     async def credit_gold(self, telegram_id: int, amount: int) -> None:
         await self.initialize_wallet(telegram_id)
         await self.players.update_one(
