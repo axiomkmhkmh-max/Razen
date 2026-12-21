@@ -43,8 +43,8 @@ async def main() -> None:
     dungeon_runs = DungeonRunService(database)
     await dungeon_runs.ensure_indexes()
 
-    gameplay = GameplayService(gameplay_repository)
     operations = OperationsService(operations_repository, settings.admin_id_set)
+    gameplay = GameplayService(gameplay_repository, operations)
     world = WorldEconomyService(world_repository, gameplay, operations)
     bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher()
