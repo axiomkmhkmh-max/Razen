@@ -48,6 +48,7 @@ class RaidResolution:
     healing: int
     shield: int
     threat: int
+    incoming_damage: int
 
 
 def resolve_raid_round(actions: dict[str, str], members: dict[str, str],
@@ -67,8 +68,11 @@ def resolve_raid_round(actions: dict[str, str], members: dict[str, str],
         elif action == "mark" and role == "support":
             damage += 10
             threat += 1
+    total_shield = min(100, shield + new_shield)
+    boss_pressure = max(0, 18 + len(members) * 4 - threat)
+    incoming = max(0, boss_pressure - total_shield)
     return RaidResolution(min(max(0, boss_hp), damage), min(100, healing),
-                          min(100, shield + new_shield), threat)
+                          total_shield, threat, incoming)
 
 
 def item_power_budget(item: dict) -> int:
