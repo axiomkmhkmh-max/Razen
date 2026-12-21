@@ -1,5 +1,9 @@
 from razen.data.content_catalog import (
-    boss_by_id, catalogue_counts, dungeon_by_id, item_by_id, list_catalogue,
+    boss_by_id,
+    catalogue_counts,
+    dungeon_by_id,
+    item_by_id,
+    list_catalogue,
 )
 
 
