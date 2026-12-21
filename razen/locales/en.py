@@ -112,7 +112,7 @@ MESSAGES = {
     "unknown_boss": "That boss does not exist in the catalogue.",
     "dungeon_run_started": "Entered {dungeon}.\\nStages: {stages} | HP: {hp} | Energy spent: {energy}",
     "dungeon_run_exists": "You are already progressing through {dungeon}, stage {stage}/{stages}.",
-    "dungeon_run_turn": "Dungeon progress: {dungeon}\\nStage: {stage}/{stages} | Stage HP: {stage_hp}\\nFinal boss HP: {boss_hp} | Your HP: {hp} | Mana: {mana}",
+    "dungeon_run_turn": "Dungeon progress: {dungeon}\\nStage: {stage}/{stages} | Stage HP: {stage_hp}\\nStage mechanic: {mechanic}\\nFinal boss HP: {boss_hp} | Your HP: {hp} | Mana: {mana}",
     "dungeon_run_cleared": "Dungeon {dungeon} cleared!\\nRewards: {xp} XP, {gold} gold and {material}.",
     "dungeon_run_lost": "You were defeated in {dungeon}. Stage: {stage}/{stages}.",
     "no_run": "You do not have an active dungeon run.",
