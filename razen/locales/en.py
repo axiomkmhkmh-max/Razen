@@ -44,7 +44,7 @@ MESSAGES = {
 
     "registration_complete": "✦ Mage identity registered! ✦\nName: {name}\nHomeland: {region}\nCombat style: {style}\n\nYour character is ready. Send “my world”, then begin the grimoire ceremony.",
     "profile_missing": "You do not have a character yet. Send “begin adventure” to start.",
-    "profile": "🌍 My World\nName: {name}\nLevel: {level}\nExperience: {xp}\nGrimoire: {grimoire}\nAffinity: {affinity}",
+    "profile": "🌍 My World\nName: {name}\nHomeland: {region}\nCombat style: {style}\nLevel: {level}\nExperience: {xp}\nGrimoire: {grimoire}\nAffinity: {affinity}",
     "unknown": "I couldn't recognize that phrase. Send “help” for available phrases.",
     "help": (
         "RAZEN help\n"
