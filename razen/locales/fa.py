@@ -44,7 +44,7 @@ MESSAGES = {
 
     "registration_complete": "✦ هویت جادوگر ثبت شد! ✦\nنام: {name}\nسرزمین: {region}\nسبک مبارزه: {style}\n\nشخصیتت ساخته شد. برای دیدن اطلاعاتت «دنیای من» و برای دریافت گریمور «مراسم گریمور» را بفرست.",
     "profile_missing": "هنوز شخصیتی نساخته‌ای. عبارت «شروع ماجراجویی» را بفرست.",
-    "profile": "🌍 دنیای من\nنام: {name}\nسرزمین: {region}\nسبک مبارزه: {style}\nسطح: {level}\nتجربه: {xp}\nگریمور: {grimoire}\nاستعداد: {affinity}",
+    "profile": "🌍 دنیای من\nنام: {name}\nسرزمین: {region}\nسبک مبارزه: {style}\nسطح: {level}\nتجربه: {xp}\nتوکن: {tokens}\nگریمور: {grimoire}\nاستعداد: {affinity}",
     "unknown": "این عبارت را نشناختم. برای راهنمایی بنویس «راهنما».",
     "help": (
         "راهنمای RAZEN\n"
@@ -104,7 +104,7 @@ MESSAGES = {
     "squad_failed": "ساخت یا عضویت در جوخه انجام نشد. نام را بررسی کن یا ظرفیت جوخه را در نظر بگیر.",
     "no_squad": "هنوز عضو هیچ جوخه‌ای نیستی.",
     "squad_info": "جوخه: {name}\nاعضا: {members}/5\nاعتبار: {reputation}",
-    "inventory_title": "موجودی و کیف پول | طلا: {gold}\nمنابع و آیتم‌ها:",
+    "inventory_title": "موجودی و کیف پول | طلا: {gold} | توکن: {tokens}\nمنابع و آیتم‌ها:",
     "gathered": "در {region} منابع جمع‌آوری کردی: {resource} × {amount}\nسطح فعلی: {level}",
     "dungeon_cleared": "سیاه‌چال {dungeon} پاک‌سازی شد!\nتجربه: +{xp} | طلا: +{gold}",
     "level_low": "سطح تو برای ورود به این سیاه‌چال کافی نیست.",
