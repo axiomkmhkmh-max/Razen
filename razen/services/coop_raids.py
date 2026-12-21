@@ -12,6 +12,7 @@ class CoopRaidService:
     def __init__(self, database):
         self.raids = database["coop_raids"]
         self.players = database["players"]
+        self.inventory = database["player_inventory"]
 
     async def ensure_indexes(self):
         await self.raids.create_index([("status", 1), ("expires_at", 1)])
@@ -95,4 +96,34 @@ class CoopRaidService:
              "$inc": {"round": 1}},
             return_document=ReturnDocument.AFTER,
         )
+        if updated and updated["status"] == "cleared":
+            await self._distribute_rewards(updated)
         return ("round_resolved" if updated else "conflict"), updated
+
+    async def _distribute_rewards(self, raid: dict) -> None:
+        raid_key = str(raid["_id"])
+        boss = raid["boss"]
+        for player_key in raid["members"]:
+            player_id = int(player_key)
+            claim = await self.players.update_one(
+                {"telegram_id": player_id, f"coop_raid_rewards.{raid_key}": {"$ne": True}},
+                {"$inc": {"experience": int(boss.get("reward_xp", 0)),
+                          "gold": int(boss.get("reward_gold", 0))},
+                 "$set": {f"coop_raid_rewards.{raid_key}": True}},
+            )
+            if claim.matched_count:
+                await self.inventory.update_one(
+                    {"telegram_id": player_id},
+                    {"$setOnInsert": {"created_at": datetime.now(UTC)},
+                     "$inc": {f"items.{boss['drop_item']}": 1}},
+                    upsert=True,
+                )
+
+    async def status(self, raid_id: str, player_id: int) -> dict | None:
+        oid = self._id(raid_id)
+        if oid is None:
+            return None
+        raid = await self.raids.find_one({"_id": oid, "members." + str(player_id): {"$exists": True}})
+        if raid and raid["status"] == "cleared":
+            await self._distribute_rewards(raid)
+        return raid
