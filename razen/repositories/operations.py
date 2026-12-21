@@ -151,6 +151,10 @@ class OperationsRepository:
         cursor = cursor.sort([("reputation", -1), ("level", -1)]).limit(limit)
         return await cursor.to_list(length=limit)
 
+    async def player_ids(self) -> list[int]:
+        cursor = self.players.find({}, {"telegram_id": 1, "_id": 0})
+        return [int(row["telegram_id"]) async for row in cursor if row.get("telegram_id")]
+
     async def set_world_setting(self, key: str, value) -> None:
         await self.world_settings.update_one(
             {"_id": key}, {"$set": {"value": value, "updated_at": datetime.now(UTC)}},
@@ -160,6 +164,13 @@ class OperationsRepository:
     async def get_world_setting(self, key: str, default=None):
         row = await self.world_settings.find_one({"_id": key})
         return row.get("value", default) if row else default
+
+    async def set_player_level(self, telegram_id: int, level: int) -> bool:
+        result = await self.players.update_one(
+            {"telegram_id": telegram_id},
+            {"$set": {"level": level, "updated_at": datetime.now(UTC)}},
+        )
+        return result.matched_count == 1
 
     async def admin_metrics(self) -> dict:
         return {
