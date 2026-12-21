@@ -244,6 +244,10 @@ class OperationsRepository:
             return_document=ReturnDocument.AFTER,
         )
 
+    async def get_release_version(self) -> str | None:
+        current = await self.world_settings.find_one({"_id": "app_version"})
+        return str(current["value"]) if current and current.get("value") else None
+
     async def claim_release_version(self, version: str) -> bool:
         current = await self.world_settings.find_one({"_id": "app_version"})
         now = datetime.now(UTC)

@@ -40,6 +40,9 @@ class AdminRepository:
     async def player_ids(self):
         return [10, 11]
 
+    async def get_release_version(self):
+        return self.version
+
     async def claim_release_version(self, version):
         if self.version == version:
             return False
@@ -106,3 +109,26 @@ async def test_release_announcement_runs_only_when_version_changes():
     assert all("/start" in message for _, message in bot.messages)
     assert await service.announce_release("2.0.0") == "release_unchanged"
     assert len(bot.messages) == 2
+
+
+@pytest.mark.asyncio
+async def test_release_announcement_retries_after_partial_delivery():
+    class FlakyBot:
+        def __init__(self):
+            self.messages = []
+            self.failed_once = False
+
+        async def send_message(self, player_id, text):
+            if player_id == 11 and not self.failed_once:
+                self.failed_once = True
+                raise RuntimeError("temporary Telegram failure")
+            self.messages.append((player_id, text))
+
+    repo = AdminRepository()
+    bot = FlakyBot()
+    service = OperationsService(repo, admin_ids=set(), bot=bot, owner_id=8766176697)
+    assert await service.announce_release("3.0.0") == "release_partial:1:2"
+    assert repo.version is None
+    assert (await service.announce_release("3.0.0")) == "broadcast:2:2"
+    assert repo.version == "3.0.0"
+    assert len(bot.messages) == 3

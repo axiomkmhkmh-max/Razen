@@ -395,16 +395,33 @@ class OperationsService:
         return "ok", matches
 
     async def announce_release(self, version: str) -> str:
-        if self.bot is None or not version.strip():
+        version = version.strip()
+        if self.bot is None or not version:
             return "release_skipped"
-        if not await self.repo.claim_release_version(version.strip()):
+        if await self.repo.get_release_version() == version:
             return "release_unchanged"
+        player_ids = await self.repo.player_ids()
+        if not player_ids:
+            return "release_no_players"
         text = (
-            "✦ به‌روزرسانی جدید RAZEN منتشر شد! ✦\n"
-            "برای فعال‌شدن نسخه جدید، یک‌بار دستور /start را ارسال کن.\n"
-            "اطلاعات و پیشرفت شخصیتت محفوظ است."
+            "🍀 یک فصل تازه در جهان RAZEN آغاز شده!\\n"
+            "قدرت‌ها و ماجراجویی‌های تازه در انتظارت هستند.\\n\\n"
+            "برای ورود به نسخه جدید و تازه‌سازی ربات، یک‌بار /start را بزن.\\n"
+            "نگران نباش؛ شخصیت و تمام پیشرفتت محفوظ است. ✨"
         )
         result = await self.admin_broadcast(self.owner_id, text)
+        if not result.startswith("broadcast:"):
+            return result
+        _, sent_text, total_text = result.split(":")
+        sent, total = int(sent_text), int(total_text)
+        if sent != total or total != len(player_ids):
+            await self.repo.audit_action(
+                self.owner_id, "release_announcement", "partial",
+                {"version": version, "result": result},
+            )
+            return f"release_partial:{sent}:{total}"
+        if not await self.repo.claim_release_version(version):
+            return "release_unchanged"
         await self.repo.audit_action(self.owner_id, "release_announcement", "success",
                                      {"version": version, "result": result})
         return result
