@@ -1,5 +1,6 @@
 """Application services for seven advanced RAZEN systems."""
 
+import logging
 from datetime import UTC, datetime, timedelta
 
 from razen.data.content_catalog import MATERIALS, item_by_id
@@ -8,10 +9,27 @@ from razen.domain.operations import cooldown_seconds, valid_equipment
 from razen.repositories.operations import OperationsRepository
 
 
+logger = logging.getLogger(__name__)
+
+
 class OperationsService:
-    def __init__(self, repository: OperationsRepository, admin_ids: set[int] | None = None):
+    def __init__(self, repository: OperationsRepository, admin_ids: set[int] | None = None,
+                 bot=None, log_channel_id: int | None = None):
         self.repo = repository
         self.admin_ids = admin_ids or set()
+        self.bot = bot
+        self.log_channel_id = log_channel_id
+
+    async def _notify(self, action: str, outcome: str, details: str = "") -> None:
+        if self.bot is None or self.log_channel_id is None:
+            return
+        message = f"RAZEN AUDIT | {action} | {outcome}"
+        if details:
+            message += f"\\n{details}"
+        try:
+            await self.bot.send_message(self.log_channel_id, message)
+        except Exception:
+            logger.exception("Could not deliver RAZEN audit notification")
 
     def is_admin(self, telegram_id: int) -> bool:
         return telegram_id in self.admin_ids
@@ -20,8 +38,9 @@ class OperationsService:
         allowed = await self.repo.claim_cooldown(
             telegram_id, action, datetime.now(UTC), cooldown_seconds(action)
         )
-        await self.repo.audit_action(telegram_id, action,
-                                     "allowed" if allowed else "rate_limited")
+        outcome = "allowed" if allowed else "rate_limited"
+        await self.repo.audit_action(telegram_id, action, outcome)
+        await self._notify(action, outcome, f"player={telegram_id}")
         return allowed
 
     async def claim_action(self, telegram_id: int, action: str) -> bool:
@@ -77,6 +96,7 @@ class OperationsService:
         await self.repo.start_event(event_key, data, expires)
         await self.repo.audit_action(telegram_id, "start_event", "success",
                                      {"event": event_key})
+        await self._notify("start_event", "success", f"admin={telegram_id} event={event_key}")
         return True
 
     async def forge(self, telegram_id: int, item_key: str) -> str:
@@ -156,6 +176,8 @@ class OperationsService:
             return "no_character"
         await self.repo.audit_action(actor_id, "admin_ban", "success",
                                      {"target": target_id, "banned": banned})
+        await self._notify("moderation", "success",
+                           f"admin={actor_id} target={target_id} banned={banned}")
         return "admin_updated"
 
     async def admin_grant_gold(self, actor_id: int, target_id: int, amount: int) -> str:
@@ -173,6 +195,8 @@ class OperationsService:
             return "no_character"
         await self.repo.audit_action(actor_id, "admin_grant_gold", "success",
                                      {"target": target_id, "amount": amount})
+        await self._notify("grant_gold", "success",
+                           f"admin={actor_id} target={target_id} amount={amount}")
         return "admin_updated"
 
     async def admin_grant_item(self, actor_id: int, target_id: int,
@@ -195,4 +219,6 @@ class OperationsService:
         )
         await self.repo.audit_action(actor_id, "admin_grant_item", "success",
                                      {"target": target_id, "item": item_key, "amount": amount})
+        await self._notify("grant_item", "success",
+                           f"admin={actor_id} target={target_id} item={item_key} amount={amount}")
         return "admin_updated"
