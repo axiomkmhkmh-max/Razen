@@ -58,10 +58,21 @@ class OperationsRepository:
 
     async def damage_boss(self, boss_document_id: str, telegram_id: int,
                           damage: int) -> dict | None:
+        damage = max(0, int(damage))
         result = await self.bosses.find_one_and_update(
             {"_id": boss_document_id, "status": "active", "hp": {"$gt": 0}},
-            {"$inc": {"hp": -damage, f"contributions.{telegram_id}": damage},
-             "$set": {"updated_at": datetime.now(UTC)}},
+            [{
+                "$set": {
+                    "hp": {"$subtract": ["$hp", {"$min": [damage, "$hp"]}]},
+                    f"contributions.{telegram_id}": {
+                        "$add": [
+                            {"$ifNull": [f"$contributions.{telegram_id}", 0]},
+                            {"$min": [damage, "$hp"]},
+                        ]
+                    },
+                    "updated_at": datetime.now(UTC),
+                }
+            }],
             return_document=ReturnDocument.AFTER,
         )
         if result is None:
