@@ -1,4 +1,5 @@
 """Opt-in real MongoDB integration tests (set RAZEN_TEST_MONGODB_URI)."""
+import asyncio
 import os
 from uuid import uuid4
 
@@ -58,7 +59,7 @@ async def test_coop_raid_concurrent_join_cap_and_actions():
         raid_id = str(raid["_id"])
 
         roles = ["healer", "striker", "support", "support", "tank"]
-        join_results = await __import__("asyncio").gather(*(
+        join_results = await asyncio.gather(*(
             service.join(raid_id, player_id, role)
             for player_id, role in zip(range(202, 207), roles, strict=True)
         ))
