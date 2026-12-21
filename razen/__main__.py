@@ -13,6 +13,7 @@ from razen.repositories.operations import OperationsRepository
 from razen.repositories.players import PlayerRepository
 from razen.repositories.world_economy import WorldEconomyRepository
 from razen.services.boss_fights import BossFightService
+from razen.services.coop_dungeons import CoopDungeonService
 from razen.services.coop_raids import CoopRaidService
 from razen.services.dungeon_runs import DungeonRunService
 from razen.services.gameplay import GameplayService
@@ -46,6 +47,8 @@ async def main() -> None:
     await dungeon_runs.ensure_indexes()
     coop_raids = CoopRaidService(database)
     await coop_raids.ensure_indexes()
+    coop_dungeons = CoopDungeonService(database)
+    await coop_dungeons.ensure_indexes()
 
     operations = OperationsService(
         operations_repository, settings.admin_id_set,
@@ -56,7 +59,7 @@ async def main() -> None:
     dispatcher = Dispatcher()
     register_text_handlers(
         dispatcher, PlayerService(players), GrimoireService(players), gameplay,
-        world, operations, mini_games, boss_fights, dungeon_runs, coop_raids
+        world, operations, mini_games, boss_fights, dungeon_runs, coop_raids, coop_dungeons
     )
 
     try:
