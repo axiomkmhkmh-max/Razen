@@ -220,6 +220,26 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         status = await operations.equip(message.from_user.id, item_key)
         await message.answer(messages(locale)[status])
 
+    async def squad_leaderboard(message: Message, locale: str) -> None:
+        squads = await operations.squad_leaderboard()
+        if not squads:
+            await message.answer(messages(locale)["squad_rank_empty"])
+            return
+        lines = [messages(locale)["squad_rank_title"]]
+        for index, squad in enumerate(squads, 1):
+            lines.append(f"{index}. {squad['name']} — {squad.get('reputation', 0)} RP")
+        await message.answer("\\n".join(lines))
+
+    async def admin_status(message: Message, locale: str) -> None:
+        allowed, status = await operations.admin_world_status(message.from_user.id)
+        if not allowed or status is None:
+            await message.answer(messages(locale)["admin_denied"])
+            return
+        metrics = status["metrics"]
+        await message.answer(messages(locale)["admin_status"].format(
+            players=metrics["players"], bosses=metrics["active_bosses"],
+            events=metrics["active_events"], audits=metrics["audit_records"]))
+
     text_router.register("help", {"راهنما", "help"}, show_help)
     text_router.register("profile", {"دنیای من", "پروفایل من", "شخصیت من", "my world", "my profile"}, show_profile)
     text_router.register("begin", {"شروع ماجراجویی", "شروع بازی", "begin adventure", "start adventure"}, begin)
@@ -244,6 +264,8 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("boss_status", {"وضعیت باس جهانی", "world boss"}, boss_status)
     text_router.register("boss_attack", {"حمله به باس جهانی", "attack world boss"}, boss_attack)
     text_router.register("leaderboard", {"رتبه‌بندی", "leaderboard"}, leaderboard)
+    text_router.register("squad_leaderboard", {"رتبه‌بندی جوخه‌ها", "squad leaderboard"}, squad_leaderboard)
+    text_router.register("admin_status", {"وضعیت مدیریت", "admin status"}, admin_status)
     text_router.register("event_status", {"رویداد جهانی", "world event"}, event_status)
     text_router.register("craft_help", {"دستورهای ساخت", "crafting"}, lambda m, l: m.answer(messages(l)["craft_help"]))
     return text_router
