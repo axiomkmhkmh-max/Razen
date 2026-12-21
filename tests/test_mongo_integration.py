@@ -12,6 +12,7 @@ from razen.services.coop_raids import CoopRaidService
 from razen.services.dungeon_runs import DungeonRunService
 from razen.services.operations import OperationsService
 
+
 @pytest.mark.asyncio
 async def test_coop_raid_persistence_and_role_round():
     uri = os.getenv("RAZEN_TEST_MONGODB_URI")
