@@ -23,7 +23,6 @@ class OperationsRepository:
         await self.cooldowns.create_index([("telegram_id", ASCENDING), ("action", ASCENDING)], unique=True)
         await self.audit.create_index([("created_at", ASCENDING)])
         await self.audit.create_index([("telegram_id", ASCENDING), ("action", ASCENDING)])
-        await self.world_settings.create_index([("_id", ASCENDING)], unique=True)
 
     async def claim_cooldown(self, telegram_id: int, action: str, now: datetime,
                              seconds: int) -> bool:
