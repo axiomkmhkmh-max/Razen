@@ -1,6 +1,7 @@
 """Persistence for progression, encounters, shared world and squads."""
 
 from datetime import UTC, datetime
+
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
