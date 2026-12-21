@@ -105,7 +105,7 @@ MESSAGES = {
     "boss_fight_started": "نبرد با {boss} آغاز شد!\\nجان باس: {hp} | جان تو: {player_hp}",
     "boss_fight_exists": "نبرد فعالی با {boss} داری. جان باس: {hp}",
     "boss_fight_turn": "نوبت انجام شد.\\nجان باس: {boss_hp} | جان تو: {player_hp} | مانا: {mana}\\nمهارت باس: {skill}",
-    "boss_fight_victory": "پیروزی! باس شکست خورد.\\nجان باس: {boss_hp} | جان تو: {player_hp} | مانا: {mana}",
+    "boss_fight_victory": "پیروزی! باس شکست خورد.\\nجان باس: {boss_hp} | جان تو: {player_hp} | مانا: {mana}\\nآیتم دریافت‌شده: {drop}",
     "boss_fight_lost": "این نبرد را باختی.\\nجان باس: {boss_hp} | جان تو: {player_hp}",
     "no_fight": "نبرد باس فعالی نداری.",
     "low_mana": "مانای کافی نداری.",
