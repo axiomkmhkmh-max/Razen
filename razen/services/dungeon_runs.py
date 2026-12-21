@@ -7,7 +7,8 @@ from razen.data.content_catalog import boss_by_id, dungeon_by_id
 from razen.data.endgame import EQUIPMENT
 from razen.data.spells import SPELLS
 from razen.domain.boss_combat import resolve_boss_round
-from razen.domain.combat import resolve_turn\nfrom razen.domain.dungeon_mechanics import build_stage_profile
+from razen.domain.combat import resolve_turn
+from razen.domain.dungeon_mechanics import build_stage_profile
 from razen.domain.operations import equipment_bonuses, equipped_item_effects
 
 
@@ -93,7 +94,10 @@ class DungeonRunService:
                 boss=run["boss"], boss_hp=boss_hp,
                 player_hp=int(run["player_hp"]), player_mana=int(run["player_mana"]),
                 strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
-                action=action, turn=turn, spell=spell, gear_effects=effects, critical=stats.get("critical", 0),\n                speed=stats.get("speed", 0), magic_power=stats.get("magic_power", 0),\n                evasion=stats.get("evasion", 0), accuracy=stats.get("accuracy", 0),\n                max_hp=stats.get("hp", 100), critical=stats.get("critical", 0),\n                speed=stats.get("speed", 0), magic_power=stats.get("magic_power", 0),\n                evasion=stats.get("evasion", 0), accuracy=stats.get("accuracy", 0),\n                max_hp=stats.get("hp", 100),
+                action=action, turn=turn, spell=spell, gear_effects=effects, critical=stats.get("critical", 0),
+                speed=stats.get("speed", 0), magic_power=stats.get("magic_power", 0),
+                evasion=stats.get("evasion", 0), accuracy=stats.get("accuracy", 0),
+                max_hp=stats.get("hp", 100),
             )
             if result["message"] == "low_mana":
                 return "low_mana", run
@@ -110,7 +114,10 @@ class DungeonRunService:
                 player_mana=int(run["player_mana"]), enemy_hp=stage_hp,
                 strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
                 spell=spell, enemy_attack=int(run["dungeon"]["hazard_damage"]),
-                enemy_style=style, turn_number=turn, gear_effects=effects,
+                enemy_style=stage_profile["enemy_style"], turn_number=turn, gear_effects=effects,
+                critical=stats.get("critical", 0), speed=stats.get("speed", 0),
+                magic_power=stats.get("magic_power", 0), evasion=stats.get("evasion", 0),
+                accuracy=stats.get("accuracy", 0), max_hp=stats.get("hp", 100),
             )
             if result.message_key == "low_mana":
                 return "low_mana", run
