@@ -134,7 +134,7 @@ class OperationsRepository:
             {"telegram_id": telegram_id},
             {"$set": {f"equipment.{slot}": item_key, "updated_at": datetime.now(UTC)}},
         )
-        return result.modified_count == 1
+        return result.matched_count == 1
 
     async def leaderboard(self, limit: int = 10) -> list[dict]:
         cursor = self.players.find(
