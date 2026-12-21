@@ -18,7 +18,7 @@ STYLES = {
     "tactical": {"tactical", "support", "تاکتیکی", "حمایتی"},
 }
 BACK = {"back", "بازگشت", "قبلی"}
-CANCEL = {"cancel", "لغو", "لغو ثبت نام", "انصراف"}
+CANCEL = {"cancel", "cancel registration", "لغو", "لغو ثبت نام", "انصراف"}
 CONFIRM = {"confirm", "تأیید", "تایید", "تأیید نهایی", "ساخت شخصیت"}
 
 
