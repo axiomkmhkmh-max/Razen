@@ -13,6 +13,7 @@ class OperationsRepository:
         self.events = database["world_events"]
         self.cooldowns = database["action_cooldowns"]
         self.audit = database["audit_log"]
+        self.squads = database["squads"]
 
     async def ensure_indexes(self) -> None:
         await self.bosses.create_index([("status", ASCENDING), ("updated_at", ASCENDING)])
@@ -72,6 +73,40 @@ class OperationsRepository:
             )
             result = await self.bosses.find_one({"_id": boss_document_id})
         return result
+
+    async def distribute_boss_rewards(self, boss_document_id: str, drop: str) -> bool:
+        boss = await self.bosses.find_one_and_update(
+            {"_id": boss_document_id, "status": "defeated", "rewards_distributed": {"$ne": True}},
+            {"$set": {"rewards_distributed": True, "rewards_distributed_at": datetime.now(UTC)}},
+            return_document=ReturnDocument.AFTER,
+        )
+        if boss is None:
+            return False
+        for player_key, damage in boss.get("contributions", {}).items():
+            telegram_id = int(player_key)
+            await self.players.update_one(
+                {"telegram_id": telegram_id},
+                {"$inc": {"gold": max(10, int(damage) // 20), "reputation": 5}},
+            )
+            await self.inventory.update_one(
+                {"telegram_id": telegram_id},
+                {"$setOnInsert": {"created_at": datetime.now(UTC)}, "$inc": {f"items.{drop}": 1}},
+                upsert=True,
+            )
+        return True
+
+    async def squad_leaderboard(self, limit: int = 10) -> list[dict]:
+        cursor = self.squads.find({}, {"name": 1, "level": 1, "reputation": 1, "members": 1})
+        cursor = cursor.sort([("reputation", -1), ("level", -1)]).limit(limit)
+        return await cursor.to_list(length=limit)
+
+    async def admin_metrics(self) -> dict:
+        return {
+            "players": await self.players.count_documents({}),
+            "active_bosses": await self.bosses.count_documents({"status": "active"}),
+            "active_events": await self.events.count_documents({"status": "active"}),
+            "audit_records": await self.audit.count_documents({}),
+        }
 
     async def active_event(self, now: datetime) -> dict | None:
         return await self.events.find_one({"status": "active", "expires_at": {"$gt": now}})
