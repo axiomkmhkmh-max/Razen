@@ -1,0 +1,102 @@
+"""Persistence for world bosses, events, equipment, audit and anti-abuse limits."""
+
+from datetime import UTC, datetime, timedelta
+
+from pymongo import ASCENDING, ReturnDocument
+
+
+class OperationsRepository:
+    def __init__(self, database):
+        self.players = database["players"]
+        self.inventory = database["player_inventory"]
+        self.bosses = database["world_bosses"]
+        self.events = database["world_events"]
+        self.cooldowns = database["action_cooldowns"]
+        self.audit = database["audit_log"]
+
+    async def ensure_indexes(self) -> None:
+        await self.bosses.create_index([("status", ASCENDING), ("updated_at", ASCENDING)])
+        await self.events.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
+        await self.cooldowns.create_index([("telegram_id", ASCENDING), ("action", ASCENDING)], unique=True)
+        await self.audit.create_index([("created_at", ASCENDING)])
+        await self.audit.create_index([("telegram_id", ASCENDING), ("action", ASCENDING)])
+
+    async def claim_cooldown(self, telegram_id: int, action: str, now: datetime,
+                             seconds: int) -> bool:
+        key = f"{telegram_id}:{action}"
+        await self.cooldowns.update_one(
+            {"_id": key},
+            {"$setOnInsert": {"telegram_id": telegram_id, "action": action,
+                              "cooldown_until": now}},
+            upsert=True,
+        )
+        result = await self.cooldowns.find_one_and_update(
+            {"_id": key, "cooldown_until": {"$lte": now}},
+            {"$set": {"cooldown_until": now + timedelta(seconds=seconds)}},
+            return_document=ReturnDocument.AFTER,
+        )
+        return result is not None
+
+    async def audit_action(self, telegram_id: int, action: str, outcome: str,
+                           metadata: dict | None = None) -> None:
+        await self.audit.insert_one({
+            "telegram_id": telegram_id, "action": action, "outcome": outcome,
+            "metadata": metadata or {}, "created_at": datetime.now(UTC),
+        })
+
+    async def get_or_create_boss(self, boss_id: str, data: dict, cycle: str) -> dict:
+        document_id = f"{boss_id}:{cycle}"
+        await self.bosses.update_one(
+            {"_id": document_id},
+            {"$setOnInsert": {"boss_id": boss_id, "cycle": cycle, "hp": data["hp"],
+                              "max_hp": data["hp"], "status": "active",
+                              "contributions": {}, "created_at": datetime.now(UTC)}},
+            upsert=True,
+        )
+        return await self.bosses.find_one({"_id": document_id})
+
+    async def damage_boss(self, boss_document_id: str, telegram_id: int,
+                          damage: int) -> dict | None:
+        result = await self.bosses.find_one_and_update(
+            {"_id": boss_document_id, "status": "active", "hp": {"$gt": 0}},
+            {"$inc": {"hp": -damage, f"contributions.{telegram_id}": damage},
+             "$set": {"updated_at": datetime.now(UTC)}},
+            return_document=ReturnDocument.AFTER,
+        )
+        if result is None:
+            return None
+        if result["hp"] <= 0:
+            await self.bosses.update_one(
+                {"_id": boss_document_id, "status": "active", "hp": {"$lte": 0}},
+                {"$set": {"status": "defeated", "defeated_at": datetime.now(UTC)}},
+            )
+            result = await self.bosses.find_one({"_id": boss_document_id})
+        return result
+
+    async def active_event(self, now: datetime) -> dict | None:
+        return await self.events.find_one({"status": "active", "expires_at": {"$gt": now}})
+
+    async def start_event(self, event_id: str, event: dict, expires_at: datetime) -> None:
+        await self.events.update_one(
+            {"_id": event_id},
+            {"$set": {"event_id": event_id, "data": event, "status": "active",
+                      "expires_at": expires_at, "updated_at": datetime.now(UTC)}},
+            upsert=True,
+        )
+
+    async def equip_item(self, telegram_id: int, item_key: str, slot: str) -> bool:
+        inventory = await self.inventory.find_one({"telegram_id": telegram_id}) or {}
+        amount = int(inventory.get("items", {}).get(item_key, 0))
+        if amount < 1:
+            return False
+        result = await self.players.update_one(
+            {"telegram_id": telegram_id},
+            {"$set": {f"equipment.{slot}": item_key, "updated_at": datetime.now(UTC)}},
+        )
+        return result.modified_count == 1
+
+    async def leaderboard(self, limit: int = 10) -> list[dict]:
+        cursor = self.players.find(
+            {}, {"name": 1, "level": 1, "experience": 1, "reputation": 1, "squad": 1}
+        ).sort([("level", -1), ("reputation", -1), ("experience", -1)]).limit(limit)
+        return await cursor.to_list(length=limit)
