@@ -47,3 +47,22 @@ def test_all_generated_entries_have_unique_player_facing_names():
     for offset in range(0, 20000, 100):
         item_names.update(item["name_en"] for item in list_catalogue("item", offset, 100))
     assert len(item_names) == 20000
+
+
+def test_all_20000_items_cover_every_rank_slot_family_material_and_effect():
+    items = [
+        item
+        for offset in range(0, 20000, 100)
+        for item in list_catalogue("item", offset, 100)
+    ]
+    assert len(items) == 20000
+    assert len({item["rank"] for item in items}) == 10
+    assert len({item["slot"] for item in items}) == 10
+    assert len({item["family"] for item in items}) == 20
+    assert len({item["material"] for item in items}) == 10
+    assert len({item["effect"] for item in items}) == 10
+    assert all(
+        item["stats"] and item["effect_power"] > 0 and item["sell_value"] > 0
+        and all(amount > 0 for amount in item["craft_cost"].values())
+        for item in items
+    )
