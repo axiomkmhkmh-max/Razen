@@ -2,11 +2,11 @@
 
 import re
 
-from razen.data.enemies import ENEMIES
 from razen.data.endgame import EQUIPMENT
-from razen.domain.operations import equipment_bonuses
+from razen.data.enemies import ENEMIES
 from razen.data.spells import SPELLS
 from razen.domain.combat import resolve_turn
+from razen.domain.operations import equipment_bonuses
 from razen.repositories.gameplay import GameplayRepository
 
 REGIONS = {
