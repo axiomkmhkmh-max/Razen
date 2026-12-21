@@ -15,6 +15,14 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     default_locale: str = "fa"
     admin_ids: str = ""
+    log_channel_id: str = ""
+
+    @property
+    def log_channel_id_value(self) -> int | None:
+        try:
+            return int(self.log_channel_id.strip()) if self.log_channel_id.strip() else None
+        except ValueError:
+            return None
 
     @property
     def admin_id_set(self) -> set[int]:
