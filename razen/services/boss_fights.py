@@ -61,7 +61,7 @@ class BossFightService:
             boss=fight["boss"], boss_hp=int(fight["boss_hp"]),
             player_hp=int(fight["player_hp"]), player_mana=int(fight["player_mana"]),
             strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
-            action=action, turn=int(fight.get("turn", 0)) + 1, spell=spell,\n            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),
+            action=action, turn=int(fight.get("turn", 0)) + 1, spell=spell,\n            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),\n            critical=stats.get("critical", 0), speed=stats.get("speed", 0),\n            magic_power=stats.get("magic_power", 0), evasion=stats.get("evasion", 0),\n            accuracy=stats.get("accuracy", 0), max_hp=stats.get("hp", 100),
         )
         if result["message"] == "low_mana":
             return "low_mana", fight
