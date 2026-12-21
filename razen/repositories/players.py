@@ -33,10 +33,12 @@ class PlayerRepository:
         )
 
     async def get_registration(self, telegram_id: int) -> dict | None:
-        return await self.registrations.find_one({"telegram_id": telegram_id})
+        return await self.registrations.find_one({
+            "telegram_id": telegram_id, "expires_at": {"$gt": datetime.now(UTC)}
+        })
 
     async def registration_pending(self, telegram_id: int) -> bool:
-        return await self.registrations.find_one({"telegram_id": telegram_id}) is not None
+        return await self.get_registration(telegram_id) is not None
 
     async def update_registration(self, telegram_id: int, step: str, fields: dict) -> bool:
         now = datetime.now(UTC)
