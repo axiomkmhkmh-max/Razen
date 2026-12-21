@@ -37,6 +37,33 @@ class GameplayRepository:
                 return await self.players.find_one({"telegram_id": telegram_id})
         raise RuntimeError("Progression contention; retry the action")
 
+    async def create_battle(self, telegram_id: int, battle: dict) -> bool:
+        payload = {key: value for key, value in battle.items() if key != "_id"}
+        payload.update({"telegram_id": telegram_id, "revision": 0,
+                        "updated_at": datetime.now(UTC)})
+        try:
+            await self.battles.insert_one(payload)
+            return True
+        except DuplicateKeyError:
+            return False
+
+    async def compare_and_save_battle(self, telegram_id: int, revision: int,
+                                      battle: dict) -> bool:
+        payload = {key: value for key, value in battle.items()
+                   if key not in {"_id", "telegram_id", "revision"}}
+        result = await self.battles.update_one(
+            {"telegram_id": telegram_id, "revision": revision},
+            {"$set": {**payload, "updated_at": datetime.now(UTC)},
+             "$inc": {"revision": 1}},
+        )
+        return result.modified_count == 1
+
+    async def finish_battle(self, telegram_id: int, revision: int) -> bool:
+        result = await self.battles.delete_one(
+            {"telegram_id": telegram_id, "revision": revision}
+        )
+        return result.deleted_count == 1
+
     async def save_battle(self, telegram_id: int, battle: dict | None) -> None:
         if battle is None:
             await self.battles.delete_one({"telegram_id": telegram_id})
