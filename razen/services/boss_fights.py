@@ -14,7 +14,7 @@ class BossFightService:
         self.players = database["players"]
 
     async def ensure_indexes(self) -> None:
-        await self.fights.create_index("telegram_id", unique=True)
+        await self.fights.create_index([("telegram_id", 1), ("status", 1)], unique=True, partialFilterExpression={"status": "active"})
         await self.fights.create_index([("status", 1), ("updated_at", -1)])
 
     async def start(self, telegram_id: int, boss_id: str) -> tuple[str, dict | None]:
