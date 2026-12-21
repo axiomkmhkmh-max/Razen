@@ -5,7 +5,7 @@ from razen.domain.dungeon_mechanics import build_stage_profile
 def test_all_generated_dungeon_types_have_distinct_stage_profiles():
     profiles = [
         build_stage_profile(dungeon_by_id(f"dungeon_{index:04d}"), 2)
-        for index in range(1, 101, 10)
+        for index in range(1, 11)
     ]
     assert len({profile["mechanic"] for profile in profiles}) == 10
     assert all(profile["enemy_hp"] > 0 and profile["enemy_attack"] > 0 for profile in profiles)
