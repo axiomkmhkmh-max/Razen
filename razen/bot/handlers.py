@@ -322,7 +322,8 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
                     level=entry["min_level"], stages=entry["stages"], kind=entry["type"]))
             else:
                 lines.append(messages(locale)["catalogue_list_item"].format(
-                    id=entry["id"], rank=entry["rank"], slot=entry["slot"],
+                    id=entry["id"], name=entry["name_fa" if locale == "fa" else "name_en"],
+                    rank=entry["rank"], slot=entry["slot"],
                     family=entry["family"], effect=entry["effect"]))
         await message.answer("\n".join(lines))
 
