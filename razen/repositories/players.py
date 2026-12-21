@@ -53,11 +53,21 @@ class PlayerRepository:
     async def create(self, telegram_id: int, name: str, normalized_name: str, locale: str,
                      region: str = "clover", combat_style: str = "tactical") -> bool:
         now = datetime.now(UTC)
+        stats = {"hp": 100, "mana": 100, "strength": 10, "defense": 10, "speed": 10}
+        if combat_style == "aggressive":
+            stats["strength"] += 2
+            stats["defense"] -= 1
+        elif combat_style == "defensive":
+            stats["hp"] += 10
+            stats["defense"] += 2
+            stats["strength"] -= 1
+        elif combat_style == "tactical":
+            stats["mana"] += 10
         document = {
             "telegram_id": telegram_id, "name": name, "name_normalized": normalized_name,
             "locale": locale, "region": region, "combat_style": combat_style,
             "level": 1, "experience": 0,
-            "stats": {"hp": 100, "mana": 100, "strength": 10, "defense": 10, "speed": 10},
+            "stats": stats,
             "grimoire": None, "gold": 100, "energy": 100,
             "created_at": now, "updated_at": now, "schema_version": 2,
         }
