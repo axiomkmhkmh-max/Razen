@@ -141,3 +141,13 @@ class OperationsRepository:
             {}, {"name": 1, "level": 1, "experience": 1, "reputation": 1, "squad": 1}
         ).sort([("level", -1), ("reputation", -1), ("experience", -1)]).limit(limit)
         return await cursor.to_list(length=limit)
+
+    async def forge_catalogue_item(self, telegram_id: int, item_key: str,
+                                  cost: dict[str, int]) -> bool:
+        query = {"telegram_id": telegram_id}
+        increments = {f"items.{key}": -int(amount) for key, amount in cost.items()}
+        for key, amount in cost.items():
+            query[f"items.{key}"] = {"$gte": int(amount)}
+        increments[f"items.{item_key}"] = 1
+        result = await self.inventory.update_one(query, {"$inc": increments})
+        return result.modified_count == 1
