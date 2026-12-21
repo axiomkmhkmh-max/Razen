@@ -28,7 +28,7 @@ async def test_coop_raid_persistence_and_role_round():
         status, joined = await service.join(raid_id, 102, "healer")
         assert status == "joined"
         assert len(joined["members"]) == 2
-        status, pending = await service.act(raid_id, 101, "strike")
+        status, _pending = await service.act(raid_id, 101, "strike")
         assert status == "action_saved"
         status, resolved = await service.act(raid_id, 102, "heal")
         assert status == "round_resolved"
