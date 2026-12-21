@@ -79,7 +79,9 @@ class DungeonRunService:
             stats[stat] = stats.get(stat, 0) + bonus
         effects = equipped_item_effects(player.get("equipment", {}), EQUIPMENT)
         turn = int(run.get("turn", 0)) + 1
-        if run["boss_phase"]:
+        boss_phase = bool(run["boss_phase"])
+        stage = int(run["stage"])
+        if boss_phase:
             result = resolve_boss_round(
                 boss=run["boss"], boss_hp=int(run["boss_hp"]),
                 player_hp=int(run["player_hp"]), player_mana=int(run["player_mana"]),
@@ -112,25 +114,31 @@ class DungeonRunService:
             player_hp, mana, stage_hp = result.player_hp, result.player_mana, result.enemy_hp
             boss_hp = int(run["boss_hp"])
             status = "lost" if player_hp <= 0 else "active"
+            boss_skill = run.get("last_boss_skill", "—")
+        else:
+            style = {
+                "puzzle": "arcane", "survival": "guardian", "hunt": "brute",
+                "siege": "brute", "rift": "arcane", "raid": "guardian",
+            }.get(run["dungeon"]["type"], "balanced")
+            result = resolve_turn(
+                action=action, player_hp=int(run["player_hp"]),
+                player_mana=int(run["player_mana"]), enemy_hp=int(run["stage_hp"]),
+                strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
+                spell=spell, enemy_attack=int(run["dungeon"]["hazard_damage"]),
+                enemy_style=style, turn_number=turn, gear_effects=effects,
+            )
+            if result.message_key == "low_mana":
+                return "low_mana", run
+            player_hp, mana, stage_hp = result.player_hp, result.player_mana, result.enemy_hp
+            boss_hp = int(run["boss_hp"])
+            status = "lost" if player_hp <= 0 else "active"
+            boss_skill = run.get("last_boss_skill", "—")
             if stage_hp <= 0 and status == "active":
-                if int(run["stage"]) >= int(run["dungeon"]["stages"]):
+                if stage >= int(run["dungeon"]["stages"]):
                     boss_phase = True
                 else:
-                    boss_phase = False
-            else:
-                boss_phase = bool(run["boss_phase"])
-            boss_skill = run.get("last_boss_skill", "—")
-        if run["boss_phase"]:
-            boss_phase = True
-        elif not run["boss_phase"] and not run.get("boss_phase") and not locals().get("boss_phase", False):
-            boss_phase = False
-        stage = int(run["stage"])
-        if not run["boss_phase"] and stage_hp <= 0 and status == "active":
-            if stage >= int(run["dungeon"]["stages"]):
-                boss_phase = True
-            else:
-                stage += 1
-                stage_hp = 35 + int(run["dungeon"]["tier"]) * 22
+                    stage += 1
+                    stage_hp = 35 + int(run["dungeon"]["tier"]) * 22
         revision = int(run.get("revision", 0))
         update = {
             "$set": {
