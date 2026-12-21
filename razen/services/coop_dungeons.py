@@ -19,7 +19,7 @@ class CoopDungeonService:
             [("leader_id", 1)], unique=True,
             partialFilterExpression={"status": "open"},
         )
-        await self.runs.create_index([("status", 1), ("expires_at", 1)])
+        await self.runs.create_index([("expires_at", 1)], expireAfterSeconds=0)
 
     @staticmethod
     def _id(value):
