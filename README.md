@@ -24,6 +24,12 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 - Level-gated dungeon trials with energy costs, experience, gold and material rewards.
 - Player inventory, crafting recipes and player-to-player market listings with purchase locking.
 - Initial magic-knight squad creation, membership and five-member capacity.
+- Shared daily world-boss encounters with contribution tracking and one-time participant rewards.
+- Time-limited world events, with activation restricted to configured Telegram admin IDs.
+- Equipment forging and equipping, with conditional material consumption.
+- Player and squad leaderboards for competitive progression.
+- Atomic action cooldown records and append-only audit events for anti-abuse visibility.
+- Admin world-status metrics for players, bosses, events and audit volume.
 - Automated tests for phrase routing, grimoire rules, progression and combat.
 - GitHub Actions CI using Ruff and pytest.
 
@@ -51,6 +57,13 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 | ساخت جوخه NAME | create squad NAME | Create a squad |
 | عضویت جوخه NAME | join squad NAME | Join a squad |
 | جوخه من | my squad | View squad details |
+| وضعیت باس جهانی / حمله به باس جهانی | world boss / attack world boss | Shared boss status and contribution attack |
+| ساخت تجهیزات rookie_staff | forge rookie_staff | Forge gear from materials |
+| تجهیز rookie_staff | equip rookie_staff | Equip owned gear |
+| رتبه‌بندی / رتبه‌بندی جوخه‌ها | leaderboard / squad leaderboard | Player and squad competition |
+| رویداد جهانی | world event | View active timed event |
+| فعال‌سازی رویداد mana_surge | start event mana_surge | Admin-only world event activation |
+| وضعیت مدیریت | admin status | Admin-only operational metrics |
 
 Spell keys, enemy templates, regions, dungeon rewards and recipes are defined in versioned data modules. A spell can only be cast when its affinity matches the player's grimoire and its level requirement is met.
 
@@ -74,7 +87,7 @@ tests/                 automated tests
 Python 3.11+ and MongoDB are required.
 
 1. Copy `.env.example` to `.env`.
-2. Set `BOT_TOKEN` and `MONGODB_URI`.
+2. Set `BOT_TOKEN` and `MONGODB_URI`. For admin-only actions, set `ADMIN_IDS` to a comma-separated allowlist of Telegram numeric user IDs.
 3. Install: `python -m pip install -e ".[dev]"`.
 4. Run: `python -m razen`.
 5. Test: `pytest -q`.
