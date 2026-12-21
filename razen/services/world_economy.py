@@ -23,10 +23,10 @@ class WorldEconomyService:
         player = await self.gameplay.repo.players.find_one({"telegram_id": telegram_id})
         if player is None:
             return "no_character", 0, None
-        if self.operations is not None and not await self.operations.claim_action(telegram_id, "gather"):
-            return "cooldown", 0, player
         if region not in REGIONS:
             return "unknown_region", 0, None
+        if self.operations is not None and not await self.operations.claim_action(telegram_id, "gather"):
+            return "cooldown", 0, player
         data = REGIONS[region]
         amount = await self.repo.collect_region(
             telegram_id, region, data["resource"], data["amount"]
@@ -82,9 +82,9 @@ class WorldEconomyService:
 
     async def list_item(self, telegram_id: int, item: str, quantity: int,
                         price: int) -> bool:
-        if self.operations is not None and not await self.operations.claim_action(telegram_id, "market"):
-            return False
         if not valid_listing(item, quantity, price):
+            return False
+        if self.operations is not None and not await self.operations.claim_action(telegram_id, "market"):
             return False
         return await self.repo.create_listing(telegram_id, item, quantity, price) is not None
 
