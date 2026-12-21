@@ -53,26 +53,29 @@ class MiniGameService:
         if await self.players.find_one({"telegram_id": telegram_id}, {"_id": 1}) is None:
             return "no_character", None
         session = await self.sessions.find_one({
-            "telegram_id": telegram_id, "day": today, "status": "active"
+            "telegram_id": telegram_id, "day": today,
+            "status": {"$in": ["active", "reward_pending"]},
         })
         if session is None:
             completed = await self.sessions.find_one({
                 "telegram_id": telegram_id, "day": today, "status": "completed"
             })
             return ("already_completed", completed) if completed else ("no_game", None)
-        if str(answer).strip() != session["answer"]:
+        if session["status"] == "active" and str(answer).strip() != session["answer"]:
             await self.sessions.update_one(
                 {"_id": session["_id"], "status": "active"},
                 {"$inc": {"attempts": 1}, "$set": {"last_attempt_at": datetime.now(UTC)}},
             )
             return "wrong_answer", session
-        claimed = await self.sessions.find_one_and_update(
-            {"_id": session["_id"], "status": "active"},
-            {"$set": {"status": "reward_pending", "claimed_at": datetime.now(UTC)}},
-            return_document=ReturnDocument.AFTER,
-        )
-        if claimed is None:
-            return "already_completed", session
+        claimed = session
+        if session["status"] == "active":
+            claimed = await self.sessions.find_one_and_update(
+                {"_id": session["_id"], "status": "active"},
+                {"$set": {"status": "reward_pending", "claimed_at": datetime.now(UTC)}},
+                return_document=ReturnDocument.AFTER,
+            )
+            if claimed is None:
+                return "already_completed", session
         reward_key = claimed["challenge_id"].replace(".", "_")
         reward = await self.players.update_one(
             {"telegram_id": telegram_id, f"claimed_minigames.{reward_key}": {"$ne": True}},
