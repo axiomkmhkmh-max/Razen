@@ -6,7 +6,7 @@ import secrets
 
 def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana: int,
                        strength: int, defense: int, action: str, turn: int,
-                       spell: dict | None = None) -> dict:
+                       spell: dict | None = None, gear_effects: list[dict] | None = None) -> dict:
     if action not in {"strike", "guard", "dodge", "spell"}:
         raise ValueError("Unsupported boss-fight action")
     if min(boss_hp, player_hp, player_mana) < 0:
@@ -40,8 +40,21 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
     if turn % max(1, int(skill["cooldown"])) != 0:
         skill = {"id": "basic_attack", "kind": "damage", "power": int(boss["attack"]), "cooldown": 1}
 
-    if phase == 2:
-        player_damage = int(player_damage * 1.2)
+    effects = gear_effects or []
+    if player_damage:
+        for gear in effects:
+            effect = gear.get("effect")
+            power = max(0, int(gear.get("power", 0)))
+            if effect == "critical" and secrets.randbelow(100) < min(35, power):
+                player_damage = int(player_damage * 1.5)
+            elif effect in {"haste", "focus"}:
+                player_damage += max(1, player_damage * power // 100)
+            elif effect == "burn":
+                player_damage += max(1, power)
+            elif effect == "freeze" and secrets.randbelow(100) < min(40, power):
+                skill = {"id": "frozen", "kind": "guard", "power": 0, "cooldown": 1}
+        if phase == 2:
+            player_damage = int(player_damage * 1.2)
     if skill["kind"] == "guard":
         player_damage = int(player_damage * 0.6)
     boss_hp = max(0, boss_hp - max(0, player_damage - int(boss["defense"] * 0.25)))
@@ -51,6 +64,9 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
         incoming = int(incoming * 1.25)
     if turn >= int(boss["enrage_turn"]):
         incoming = int(incoming * 1.35)
+    for gear in effects:
+        if gear.get("effect") in {"barrier", "thorns"}:
+            incoming = max(1, incoming - int(gear.get("power", 0)))
     if action == "guard":
         incoming = max(1, incoming // 3)
     elif action == "dodge":
@@ -60,6 +76,15 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
     elif skill["kind"] == "summon":
         incoming = int(incoming * 1.15)
     player_hp = max(0, player_hp - incoming) if boss_hp > 0 else player_hp
+    for gear in effects:
+        if gear.get("effect") == "lifesteal":
+            player_hp = min(100 + strength * 2, player_hp + player_damage * int(gear.get("power", 0)) // 100)
+        elif gear.get("effect") == "regen":
+            player_hp = min(100 + strength * 2, player_hp + int(gear.get("power", 0)))
+        elif gear.get("effect") == "mana_surge":
+            mana += int(gear.get("power", 0))
+        elif gear.get("effect") == "thorns" and boss_hp > 0:
+            boss_hp = max(0, boss_hp - int(gear.get("power", 0)))
 
     return {
         "boss_hp": boss_hp, "player_hp": player_hp, "player_mana": mana,
