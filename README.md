@@ -20,7 +20,7 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 - Server-authoritative turn combat with mana costs, attack, guard and healing actions.
 - Persistent battle sessions stored per player.
 - Shared world exploration counters and region records.
-- Initial magic-knight squad creation, membership and five-member capacity.
+- Initial magic-knight squad creation, membership and five-member capacity.\n- Region-specific resource gathering, level-gated dungeon rewards, player inventory and wallet.\n- Starter crafting recipes and server-persisted player-to-player market listings with purchase locking.
 - Automated tests for phrase routing, grimoire rules, progression and combat.
 - GitHub Actions CI using Ruff and pytest.
 
