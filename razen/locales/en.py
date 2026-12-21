@@ -130,5 +130,8 @@ MESSAGES = {
     "catalogue_boss": "Boss: {name}\\nLevel: {level} | HP: {hp} | ATK: {attack} | DEF: {defense}\\nAI style: {style}\\nAbilities:",
     "catalogue_dungeon": "Dungeon: {name}\\nEntry level: {level} | Stages: {stages} | Type: {kind}\\nHazard damage: {hazard}\\nRewards: {xp} XP / {gold} gold\\nFinal boss: {boss}\\nMechanics: {mechanics}",
     "catalogue_item": "Item: {item}\\nRank: {rank} | Slot: {slot} | Family: {family}\\nStat: {stat} +{value}\\nSpecial effect: {effect} ({power})\\nCraft cost: {cost}\\nSell value: {sell} gold.",
+    "player_banned": "Access to this account has been suspended.",
+    "admin_updated": "Admin operation completed successfully.",
+    "admin_invalid_amount": "The supplied identifier or amount is invalid.",
     "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
 }
