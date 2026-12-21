@@ -83,7 +83,7 @@ class CoopRaidService:
             return "action_saved", raid
         outcome = resolve_raid_round(raid["actions"], raid["members"],
                                      raid["boss_hp"], raid["party_hp"], raid["shield"])
-        next_party_hp = max(0, raid["party_hp"] - outcome.incoming_damage + outcome.healing)
+        next_party_hp = min(100, max(0, raid["party_hp"] - outcome.incoming_damage + outcome.healing))
         status = "cleared" if outcome.damage >= raid["boss_hp"] else (
             "lost" if next_party_hp <= 0 else "open")
         updated = await self.raids.find_one_and_update(
