@@ -28,7 +28,11 @@ MESSAGES = {
         "leaderboard / squad leaderboard — competition\n"
         "world event — timed events\n"
         "start event mana_surge / admin status — admin only\n"
-        "daily mini game — daily challenge and reward\n"\n        "mini game answer NUMBER — submit your answer\n"\n        "inspect boss boss_0001 / inspect dungeon dungeon_0001 / inspect item item_0001\n"\n        "start boss fight boss_0001 / boss strike / boss guard / boss dodge / boss cast fire_bolt\n"\n        "help — show this message"
+        "daily mini game — daily challenge and reward\n"
+        "mini game answer NUMBER — submit your answer\n"
+        "inspect boss boss_0001 / inspect dungeon dungeon_0001 / inspect item item_0001\n"
+        "start boss fight boss_0001 / boss strike / boss guard / boss dodge / boss cast fire_bolt\n"
+        "help — show this message"
     ),
     "name_invalid": "Your name must be between 2 and 24 characters. Try another name.",
     "name_taken": "That name is currently unavailable. Please choose another.",
@@ -93,5 +97,29 @@ MESSAGES = {
     "squad_rank_empty": "There are no squads to rank yet.",
     "squad_rank_title": "Magic Knight squad leaderboard",
     "battle_conflict": "Another action was processed at the same time. Check the current battle state.",
-    "minigame_prompt": "RAZEN daily challenge\\nCalculate the expression and send: mini game answer NUMBER\\n{prompt}",\n    "minigame_no_game": "Start with “daily mini game” first.",\n    "minigame_wrong": "That answer is not correct. Try again.",\n    "minigame_completed": "You have already claimed today’s reward.",\n    "minigame_reward": "Correct! Daily reward: {xp} XP and {gold} gold.",\n    "boss_fight_started": "Boss fight against {boss} started!\\nBoss HP: {hp} | Your HP: {player_hp}",\n    "boss_fight_exists": "You already have an active fight against {boss}. Boss HP: {hp}",\n    "boss_fight_turn": "Turn resolved.\\nBoss HP: {boss_hp} | Your HP: {player_hp} | Mana: {mana}\\nBoss ability: {skill}",\n    "boss_fight_victory": "Victory! The boss is defeated.\\nBoss HP: {boss_hp} | Your HP: {player_hp} | Mana: {mana}",\n    "boss_fight_lost": "You lost the encounter.\\nBoss HP: {boss_hp} | Your HP: {player_hp}",\n    "no_fight": "You do not have an active boss fight.",\n    "catalogue_missing": "No catalogue entry matches that identifier.",\n    "catalogue_boss": "Boss: {name}\\nLevel: {level} | HP: {hp} | ATK: {attack} | DEF: {defense}\\nAI style: {style}\\nAbilities:",\n    "catalogue_dungeon": "Dungeon: {name}\\nEntry level: {level} | Stages: {stages} | Type: {kind}\\nHazard damage: {hazard}\\nRewards: {xp} XP / {gold} gold\\nFinal boss: {boss}\\nMechanics: {mechanics}",\n    "catalogue_item": "Item: {item}\\nRank: {rank} | Slot: {slot} | Family: {family}\\nStat: {stat} +{value}\\nSpecial effect: {effect} ({power})\\nCraft cost: {cost}\\nSell value: {sell} gold.",\n    "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
+    "minigame_prompt": "RAZEN daily challenge\\nCalculate the expression and send: mini game answer NUMBER\\n{prompt}",
+    "minigame_no_game": "Start with “daily mini game” first.",
+    "minigame_wrong": "That answer is not correct. Try again.",
+    "minigame_completed": "You have already claimed today’s reward.",
+    "minigame_reward": "Correct! Daily reward: {xp} XP and {gold} gold.",
+    "boss_fight_started": "Boss fight against {boss} started!\\nBoss HP: {hp} | Your HP: {player_hp}",
+    "boss_fight_exists": "You already have an active fight against {boss}. Boss HP: {hp}",
+    "boss_fight_turn": "Turn resolved.\\nBoss HP: {boss_hp} | Your HP: {player_hp} | Mana: {mana}\\nBoss ability: {skill}",
+    "boss_fight_victory": "Victory! The boss is defeated.\\nBoss HP: {boss_hp} | Your HP: {player_hp} | Mana: {mana}",
+    "boss_fight_lost": "You lost the encounter.\\nBoss HP: {boss_hp} | Your HP: {player_hp}",
+    "no_fight": "You do not have an active boss fight.",
+    "low_mana": "You do not have enough mana.",
+    "no_character": "Create your character first.",
+    "unknown_boss": "That boss does not exist in the catalogue.",
+    "boss_fight_started": "Boss fight against {boss} started!\\nBoss HP: {hp} | Your HP: {player_hp}",
+    "boss_fight_exists": "You already have an active fight against {boss}. Boss HP: {hp}",
+    "boss_fight_turn": "Turn resolved.\\nBoss HP: {boss_hp} | Your HP: {player_hp} | Mana: {mana}\\nBoss ability: {skill}",
+    "boss_fight_victory": "Victory! The boss is defeated.\\nBoss HP: {boss_hp} | Your HP: {player_hp} | Mana: {mana}",
+    "boss_fight_lost": "You lost the encounter.\\nBoss HP: {boss_hp} | Your HP: {player_hp}",
+    "no_fight": "You do not have an active boss fight.",
+    "catalogue_missing": "No catalogue entry matches that identifier.",
+    "catalogue_boss": "Boss: {name}\\nLevel: {level} | HP: {hp} | ATK: {attack} | DEF: {defense}\\nAI style: {style}\\nAbilities:",
+    "catalogue_dungeon": "Dungeon: {name}\\nEntry level: {level} | Stages: {stages} | Type: {kind}\\nHazard damage: {hazard}\\nRewards: {xp} XP / {gold} gold\\nFinal boss: {boss}\\nMechanics: {mechanics}",
+    "catalogue_item": "Item: {item}\\nRank: {rank} | Slot: {slot} | Family: {family}\\nStat: {stat} +{value}\\nSpecial effect: {effect} ({power})\\nCraft cost: {cost}\\nSell value: {sell} gold.",
+    "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
 }
