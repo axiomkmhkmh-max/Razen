@@ -13,6 +13,7 @@ from razen.services.grimoires import GrimoireService
 from razen.services.operations import OperationsService
 from razen.services.minigames import MiniGameService
 from razen.services.boss_fights import BossFightService
+from razen.services.dungeon_runs import DungeonRunService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
 
@@ -29,7 +30,7 @@ def messages(locale: str) -> dict[str, str]:
 
 
 def build_text_router(players: PlayerService, grimoires: GrimoireService,
-                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService) -> TextRouter:
+                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService) -> TextRouter:
     text_router = TextRouter()
 
     async def show_help(message: Message, locale: str) -> None:
@@ -253,6 +254,41 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
 
 
 
+    async def start_catalogue_dungeon(message: Message, locale: str, dungeon_id: str) -> None:
+        status, run = await dungeon_runs.start(message.from_user.id, dungeon_id)
+        if status == "started" and run:
+            await message.answer(messages(locale)["dungeon_run_started"].format(
+                dungeon=dungeon_id, stages=run["dungeon"]["stages"],
+                hp=run["player_hp"], energy=run["dungeon"]["energy_cost"]))
+        elif status == "run_exists" and run:
+            await message.answer(messages(locale)["dungeon_run_exists"].format(
+                dungeon=run["dungeon_id"], stage=run["stage"],
+                stages=run["dungeon"]["stages"]))
+        else:
+            await message.answer(messages(locale)[status])
+
+    async def catalogue_dungeon_action(message: Message, locale: str, action: str,
+                                       spell_key: str | None = None) -> None:
+        status, run = await dungeon_runs.act(message.from_user.id, action, spell_key)
+        if run is None:
+            await message.answer(messages(locale)[status])
+            return
+        if status == "cleared":
+            key = "dungeon_run_cleared"
+        elif status == "lost":
+            key = "dungeon_run_lost"
+        elif status == "low_mana":
+            await message.answer(messages(locale)["low_mana"])
+            return
+        else:
+            key = "dungeon_run_turn"
+        await message.answer(messages(locale)[key].format(
+            dungeon=run["dungeon_id"], stage=run["stage"],
+            stages=run["dungeon"]["stages"], stage_hp=run["stage_hp"],
+            boss_hp=run["boss_hp"], hp=run["player_hp"], mana=run["player_mana"],
+            xp=run["dungeon"]["reward_xp"], gold=run["dungeon"]["reward_gold"],
+            material=run["dungeon"]["reward_material"]))
+
     async def start_catalogue_boss(message: Message, locale: str, boss_id: str) -> None:
         status, fight = await boss_fights.start(message.from_user.id, boss_id)
         if status == "started" and fight:
@@ -386,8 +422,8 @@ async def start_handler(message: Message) -> None:
 
 
 def register_text_handlers(dispatcher, players: PlayerService, grimoires: GrimoireService,
-                           game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService) -> None:
-    text_router = build_text_router(players, grimoires, game, world, operations, mini_games, boss_fights)
+                           game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService) -> None:
+    text_router = build_text_router(players, grimoires, game, world, operations, mini_games, boss_fights, dungeon_runs)
 
     @router.message()
     async def text_handler(message: Message) -> None:
@@ -402,6 +438,24 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             return
 
         phrase = message.text.strip()
+        dungeon_start_prefix = "شروع دانجن " if locale == "fa" else "start dungeon "
+        if phrase.casefold().startswith(dungeon_start_prefix.casefold()):
+            await start_catalogue_dungeon(message, locale, phrase[len(dungeon_start_prefix):].strip().casefold())
+            return
+        if phrase in {"ضربه در دانجن", "dungeon strike"}:
+            await catalogue_dungeon_action(message, locale, "strike")
+            return
+        if phrase in {"دفاع در دانجن", "dungeon guard"}:
+            await catalogue_dungeon_action(message, locale, "guard")
+            return
+        if phrase in {"جا خالی در دانجن", "dungeon dodge"}:
+            await catalogue_dungeon_action(message, locale, "dodge")
+            return
+        dungeon_spell_prefix = "جادو در دانجن " if locale == "fa" else "dungeon cast "
+        if phrase.casefold().startswith(dungeon_spell_prefix.casefold()):
+            await catalogue_dungeon_action(message, locale, "spell",
+                                           phrase[len(dungeon_spell_prefix):].strip().casefold().replace(" ", "_"))
+            return
         boss_start_prefix = "شروع نبرد باس " if locale == "fa" else "start boss fight "
         if phrase.casefold().startswith(boss_start_prefix.casefold()):
             await start_catalogue_boss(message, locale, phrase[len(boss_start_prefix):].strip().casefold())
