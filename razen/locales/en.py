@@ -57,7 +57,7 @@ MESSAGES = {
     "market_title": "Active market listings:",
     "listing_created": "Your market listing has been created.",
     "listing_failed": "You do not have enough of that item to list.",
-    "listing_format": "Format: sell ITEM_KEY QUANTITY PRICE",
+    "listing_format": "Format: sell ITEM_KEY QUANTITY PRICE",\n    "craft_help": "Craft with: craft mana_potion or craft reinforced_core",
     "purchase_ok": "Purchase completed.",
     "purchase_failed": "Purchase failed; check the listing or your gold balance.",
     "squad_info": "Squad: {name}\nMembers: {members}/5\nReputation: {reputation}",
