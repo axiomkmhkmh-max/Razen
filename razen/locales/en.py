@@ -14,9 +14,14 @@ MESSAGES = {
         "grimoire ceremony — receive a random grimoire\n"
         "train magic — gain experience\n"
         "spellbook — view unlocked spells\n"
-        "start battle — begin a test encounter\n"
-        "strike / guard / cast fire_bolt — choose a combat action\n"
-        "explore / emerald forest / ancient ruins — explore the world\n"
+        "start battle — level-scaled encounter\n"
+        "strike / guard / dodge / cast fire_bolt — combat actions\n"
+        "explore / emerald forest / ancient ruins — travel\n"
+        "gather forest — collect regional resources\n"
+        "emerald trial / ancient vault — clear a dungeon\n"
+        "inventory — view resources and gold\n"
+        "craft mana_potion — craft an item\n"
+        "market / sell ITEM QUANTITY PRICE / buy LISTING_ID — trade\n"
         "create squad NAME / join squad NAME / my squad — squad system\n"
         "help — show this message"
     ),
@@ -28,25 +33,27 @@ MESSAGES = {
     "trained": "Training complete. You gained {gained} experience.\nLevel: {level} | Current XP: {xp}",
     "spellbook_empty": "No spells are unlocked yet. Receive your grimoire first.",
     "spellbook_title": "📖 Your spellbook:",
-    "battle_started": "The battle begins!\nYour HP: {hp}\nEnemy HP: {enemy_hp}\nChoose “strike”, “guard” or “cast SPELL_KEY”.",
+    "battle_started": "Battle started against {enemy}!\nYour HP: {hp}\nEnemy HP: {enemy_hp}\nChoose strike, guard, dodge or a spell.",
     "battle_exists": "You already have an active battle. Enemy HP: {hp}. Choose your next action.",
     "no_battle": "You have no active battle. Send “start battle”.",
     "unknown_spell": "That spell is not available for your current grimoire or level.",
     "battle_strike": "Strike resolved.\nYour HP: {hp} | Enemy HP: {enemy_hp} | Mana: {mana}",
     "battle_guard": "Guard stance used.\nYour HP: {hp} | Enemy HP: {enemy_hp} | Mana: {mana}",
+    "battle_dodge": "You dodged the attack.\nYour HP: {hp} | Enemy HP: {enemy_hp} | Mana: {mana}",
     "battle_spell": "Spell cast.\nYour HP: {hp} | Enemy HP: {enemy_hp} | Mana: {mana}",
     "battle_low_mana": "You do not have enough mana to cast that spell.",
     "battle_healed": "Healing spell used.\nYour HP: {hp} | Enemy HP: {enemy_hp} | Mana: {mana}",
-    "battle_victory": "Victory! The enemy is defeated. You gained 45 experience.",
+    "battle_victory": "Victory! The enemy is defeated and your battle rewards have been granted.",
     "battle_defeat": "You lost this battle. Send “start battle” to try again.",
     "explored": "You travelled to {region}.\nExplorations recorded in the shared world: {total}\nCurrent level: {level}",
     "squad_created": "Squad created. You are its leader.",
     "squad_joined": "You joined the squad.",
     "squad_failed": "Squad creation or joining failed. Check the name or squad capacity.",
     "no_squad": "You are not a member of a squad yet.",
-    "inventory_title": "Inventory and wallet | Gold: {gold}\\nItems and resources:",
-    "gathered": "You gathered resources in {region}: {resource} × {amount}\\nCurrent level: {level}",
-    "dungeon_cleared": "Dungeon {dungeon} cleared!\\nXP: +{xp} | Gold: +{gold}",
+    "squad_info": "Squad: {name}\nMembers: {members}/5\nReputation: {reputation}",
+    "inventory_title": "Inventory and wallet | Gold: {gold}\nItems and resources:",
+    "gathered": "You gathered resources in {region}: {resource} × {amount}\nCurrent level: {level}",
+    "dungeon_cleared": "Dungeon {dungeon} cleared!\nXP: +{xp} | Gold: +{gold}",
     "level_low": "Your level is too low to enter this dungeon.",
     "energy_low": "You do not have enough energy to enter this dungeon.",
     "unknown_dungeon": "That dungeon does not exist.",
@@ -57,8 +64,8 @@ MESSAGES = {
     "market_title": "Active market listings:",
     "listing_created": "Your market listing has been created.",
     "listing_failed": "You do not have enough of that item to list.",
-    "listing_format": "Format: sell ITEM_KEY QUANTITY PRICE",\n    "craft_help": "Craft with: craft mana_potion or craft reinforced_core",
+    "listing_format": "Format: sell ITEM_KEY QUANTITY PRICE",
+    "craft_help": "Craft with: craft mana_potion or craft reinforced_core",
     "purchase_ok": "Purchase completed.",
     "purchase_failed": "Purchase failed; check the listing or your gold balance.",
-    "squad_info": "Squad: {name}\nMembers: {members}/5\nReputation: {reputation}",
 }
