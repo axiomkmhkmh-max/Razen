@@ -8,6 +8,7 @@ MESSAGES = {
     "raid_join_failed": "عضویت ممکن نیست؛ رید بسته، پر یا شناسه نقش نامعتبر است.",
     "raid_action_format": "قالب: حرکت رید RAID_ID strike|guard|heal|mark",
     "raid_action_result": "وضعیت رید | دور {round}\nجان باس: {boss_hp}\nسلامت گروه: {party_hp}\nاعضا: {members}",
+    "raid_cleared": "پیروزی در Raid! هر عضو واجد شرایط {xp} تجربه و {gold} طلا می‌گیرد. آیتم: {drop}",
     "raid_action_failed": "حرکت رید ثبت نشد؛ عضویت، شناسه و حرکت را بررسی کن.",
     "dungeon_branch_chosen": "مسیر انتخاب شد. گره بعدی: {node}\nاثر مسیر: {modifier}",
     "branch_unavailable": "این دانجن مسیر شاخه‌ای فعالی ندارد.",
