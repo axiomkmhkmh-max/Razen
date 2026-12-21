@@ -166,7 +166,7 @@ class DungeonRunService:
             reward = await self.players.update_one(
                 {"telegram_id": telegram_id, reward_key: {"$ne": True}},
                 {"$inc": {"experience": int(run["dungeon"]["reward_xp"]),
-                          "gold": int(run["dungeon"]["reward_gold"])},
+                          "gold": int(run["dungeon"]["reward_gold"] * run.get("branch_reward_multiplier", 1.0))},
                  "$set": {reward_key: True}},
             )
             if reward.matched_count == 1:
@@ -194,11 +194,21 @@ class DungeonRunService:
         history = list(run.get("branch_history", []))
         history.append({"node": node, "choice": choice.strip().casefold(),
                         "modifier": outcome["modifier"]})
+        current_hp = int(run.get("player_hp", 100))
+        current_mana = int(run.get("player_mana", 100))
+        modifier = outcome["modifier"]
+        hp_bonus = 14 if modifier == "ward" else (-8 if modifier == "attrition" else 0)
+        mana_bonus = 18 if modifier == "cache" else 0
+        reward_multiplier = 1.2 if modifier in {"cache", "risk"} else 1.0
         updated = await self.runs.find_one_and_update(
             {"_id": run["_id"], "revision": int(run.get("revision", 0)),
              "status": "active", "branch_node": node},
-            {"$set": {"branch_node": outcome["node"], "branch_modifier": outcome["modifier"],
-                      "branch_history": history, "updated_at": datetime.now(UTC)},
+            {"$set": {"branch_node": outcome["node"], "branch_modifier": modifier,
+                      "branch_history": history,
+                      "player_hp": max(1, min(100, current_hp + hp_bonus)),
+                      "player_mana": min(100, current_mana + mana_bonus),
+                      "branch_reward_multiplier": reward_multiplier,
+                      "updated_at": datetime.now(UTC)},
              "$inc": {"revision": 1}},
         )
         if updated is None:
