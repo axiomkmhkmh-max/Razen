@@ -182,4 +182,16 @@ MESSAGES = {
     "maintenance_active": "جهان بازی موقتاً در حالت تعمیرات است؛ کمی بعد بازگرد.",
     "maintenance_format": "قالب: مدیریت تعمیرات روشن یا مدیریت تعمیرات خاموش",
     "admin_status": "مرکز مدیریت RAZEN\\nبازیکنان: {players}\\nباس‌های فعال: {bosses}\\nرویدادهای فعال: {events}\\nگزارش‌های ثبت‌شده: {audits}",
+
+    "admin_panel": "مرکز عملیات RAZEN | سطح دسترسی: {role}\nمالک اصلی: {owner}\nبازیکنان: {players}\nباس‌های فعال: {bosses}\nرویدادهای فعال: {events}\nسوابق مدیریتی: {audits}\n\nدستورها:\nفهرست آیتم‌های مدیریت\nجستجوی آیتم نام یا شناسه\nدادن آیتم ID ITEM_ID تعداد\nدادن توکن PLAYER_ID تعداد\nساخت کد هدیه CODE TOKENS GOLD USES [HOURS]\nدریافت کد CODE (برای بازیکنان)\nتنظیم سطح PLAYER_ID LEVEL\nاعلان همگانی متن\nمدیریت تعمیرات روشن/خاموش",
+    "admin_token_format": "قالب: دادن توکن PLAYER_ID AMOUNT",
+    "admin_gift_format": "قالب: ساخت کد هدیه CODE TOKENS GOLD USES [HOURS]\nحداقل یکی از توکن یا طلا باید بیشتر از صفر باشد.",
+    "admin_item_format": "قالب: دادن آیتم PLAYER_ID ITEM_ID AMOUNT",
+    "admin_items_title": "فهرست آیتم‌های RAZEN:",
+    "admin_items_empty": "آیتمی با این مشخصات پیدا نشد.",
+    "gift_code_exists": "این کد هدیه قبلاً ساخته شده است.",
+    "gift_code_created": "کد هدیه با موفقیت ساخته شد.",
+    "gift_code_invalid": "کد هدیه نامعتبر، منقضی یا تمام‌شده است؛ یا قبلاً از آن استفاده کرده‌ای.",
+    "gift_code_redeemed": "کد هدیه با موفقیت فعال شد و پاداش به حسابت اضافه شد.",
+
 }
