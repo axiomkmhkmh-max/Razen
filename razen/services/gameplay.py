@@ -61,7 +61,8 @@ class GameplayService:
             "enemy_status": None,
             "enemy_status_turns": 0,
         }
-        await self.repo.save_battle(telegram_id, battle)
+        if not await self.repo.create_battle(telegram_id, battle):
+            return False, await self.repo.get_battle(telegram_id)
         return True, battle
 
     async def battle_action(
@@ -101,11 +102,14 @@ class GameplayService:
             "enemy_status": result.enemy_status,
             "enemy_status_turns": result.enemy_status_turns,
         })
+        revision = int(battle.get("revision", 0))
         if result.player_hp <= 0:
-            await self.repo.save_battle(telegram_id, None)
+            if not await self.repo.finish_battle(telegram_id, revision):
+                return "battle_conflict", None
             return "defeat", battle
         if result.enemy_hp <= 0:
-            await self.repo.save_battle(telegram_id, None)
+            if not await self.repo.finish_battle(telegram_id, revision):
+                return "battle_conflict", None
             await self.repo.add_experience(telegram_id, int(battle.get("enemy_xp", 45)))
             await self.repo.players.update_one(
                 {"telegram_id": telegram_id, "gold": {"$exists": False}},
@@ -116,7 +120,8 @@ class GameplayService:
                 {"$inc": {"gold": int(battle.get("enemy_gold", 12))}},
             )
             return "victory", battle
-        await self.repo.save_battle(telegram_id, battle)
+        if not await self.repo.compare_and_save_battle(telegram_id, revision, battle):
+            return "battle_conflict", None
         return result.message_key, battle
 
     async def explore(self, telegram_id: int, region: str) -> tuple[str, dict]:
