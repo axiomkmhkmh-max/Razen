@@ -108,7 +108,7 @@ class CoopDungeonService:
             run["actions"], run["members"], target_hp,
             run["party_hp"], run["shield"],
         )
-        party_hp = max(0, run["party_hp"] - outcome.incoming_damage + outcome.healing)
+        party_hp = min(100, max(0, run["party_hp"] - outcome.incoming_damage + outcome.healing))
         stage = int(run["stage"])
         stage_hp = int(run["stage_hp"])
         boss_hp = int(run["boss_hp"])
