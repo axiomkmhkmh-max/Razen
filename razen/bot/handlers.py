@@ -4,7 +4,7 @@ from aiogram import Router
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 
-from razen.data.content_catalog import boss_by_id, dungeon_by_id, item_by_id
+from razen.data.content_catalog import boss_by_id, catalogue_counts, dungeon_by_id, item_by_id, list_catalogue
 from razen.data.world_economy import ITEM_NAMES, REGIONS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
@@ -295,6 +295,36 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             mechanic=run.get("stage_profile", {}).get("mechanic", "—"),
             material=run["dungeon"]["reward_material"]))
 
+    async def show_catalogue_page(message: Message, locale: str, kind: str, page_text: str = "") -> None:
+        totals = catalogue_counts()
+        total = totals[{"boss": "bosses", "dungeon": "dungeons", "item": "items"}[kind]]
+        pages = (total + 9) // 10
+        try:
+            page = int(page_text) if page_text else 1
+        except ValueError:
+            page = 0
+        if not 1 <= page <= pages:
+            await message.answer(messages(locale)["catalogue_page_invalid"].format(pages=pages))
+            return
+        entries = list_catalogue(kind, (page - 1) * 10, 10)
+        lines = [messages(locale)["catalogue_list_header"].format(
+            kind=messages(locale)[f"catalogue_kind_{kind}"], page=page, pages=pages,
+            total=total)]
+        for entry in entries:
+            if kind == "boss":
+                lines.append(messages(locale)["catalogue_list_boss"].format(
+                    id=entry["id"], name=entry["name_fa" if locale == "fa" else "name_en"],
+                    level=entry["level"], hp=entry["hp"], attack=entry["attack"]))
+            elif kind == "dungeon":
+                lines.append(messages(locale)["catalogue_list_dungeon"].format(
+                    id=entry["id"], name=entry["name_fa" if locale == "fa" else "name_en"],
+                    level=entry["min_level"], stages=entry["stages"], kind=entry["type"]))
+            else:
+                lines.append(messages(locale)["catalogue_list_item"].format(
+                    id=entry["id"], rank=entry["rank"], slot=entry["slot"],
+                    family=entry["family"], effect=entry["effect"]))
+        await message.answer("\\n".join(lines))
+
     async def start_catalogue_boss(message: Message, locale: str, boss_id: str) -> None:
         status, fight = await boss_fights.start(message.from_user.id, boss_id)
         if status == "started" and fight:
@@ -438,6 +468,12 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register_prefix("boss_spell", {"جادو روی باس", "boss cast"},
                                 lambda m, l, key: catalogue_boss_action(m, l, "spell", key.replace(" ", "_")))
     text_router.register_prefix("minigame_answer", {"پاسخ مینی‌گیم", "mini game answer"}, minigame_answer)
+    text_router.register_prefix("list_bosses", {"فهرست باس‌ها", "list bosses"},
+                                lambda m, l, page: show_catalogue_page(m, l, "boss", page))
+    text_router.register_prefix("list_dungeons", {"فهرست دانجن‌ها", "list dungeons"},
+                                lambda m, l, page: show_catalogue_page(m, l, "dungeon", page))
+    text_router.register_prefix("list_items", {"فهرست آیتم‌ها", "list items"},
+                                lambda m, l, page: show_catalogue_page(m, l, "item", page))
     text_router.register_prefix("inspect_boss", {"مشخصات باس", "inspect boss"}, inspect_boss)
     text_router.register_prefix("inspect_dungeon", {"مشخصات سیاه‌چال", "inspect dungeon"}, inspect_dungeon)
     text_router.register_prefix("inspect_item", {"مشخصات آیتم", "inspect item"}, inspect_item)
