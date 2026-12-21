@@ -1,7 +1,7 @@
 """Grimoire generation domain rules."""
 
-from dataclasses import dataclass
 import secrets
+from dataclasses import dataclass
 
 from razen.data.grimoires import MAGIC_AFFINITIES, RARITIES, GrimoireRarity
 
