@@ -1,6 +1,15 @@
 """Persian player-facing strings."""
 
 MESSAGES = {
+    "coop_dungeon_created": "دانجن گروهی ساخته شد: {run_id}\nدانجن: {dungeon}\nمراحل: {stages} | انرژی مصرفی: {energy}\nبرای ورود: عضویت دانجن گروهی {run_id} healer",
+    "coop_dungeon_join_format": "قالب: عضویت دانجن گروهی RUN_ID ROLE",
+    "coop_dungeon_joined": "به دانجن گروهی {run_id} پیوستی. اعضا: {members}/5",
+    "coop_dungeon_action_format": "قالب: حرکت دانجن گروهی RUN_ID strike|guard|heal|mark",
+    "coop_dungeon_progress": "پیشروی دانجن گروهی\nمرحله: {stage}/{stages} | نوع: {phase}\nجان موج: {stage_hp} | جان باس: {boss_hp}\nسلامت گروه: {party_hp}",
+    "coop_dungeon_cleared": "دانجن گروهی پاک‌سازی شد! هر عضو واجد شرایط {xp} تجربه و {gold} طلا می‌گیرد. ماده: {material}",
+    "coop_dungeon_lost": "گروه در دانجن شکست خورد؛ این دور به پایان رسید.",
+    "coop_dungeon_failed": "عملیات دانجن گروهی انجام نشد؛ شناسه، نقش یا وضعیت گروه را بررسی کن.",
+
     "raid_created": "رید ساخته شد: {raid_id}\nباس: {boss}\nبرای ورود: عضویت رید {raid_id} healer",
     "raid_create_failed": "ساخت رید انجام نشد؛ شناسه باس یا شخصیت را بررسی کن.",
     "raid_join_format": "قالب: عضویت رید RAID_ID ROLE (tank/healer/striker/support)",
