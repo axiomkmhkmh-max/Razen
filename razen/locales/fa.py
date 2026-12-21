@@ -147,5 +147,7 @@ MESSAGES = {
     "admin_invalid_amount": "شناسه یا مقدار واردشده معتبر نیست.",
     "equipment_title": "تجهیزات فعال شخصیت:",
     "equipment_empty": "هنوز هیچ تجهیزاتی فعال نکرده‌ای.",
+    "maintenance_active": "جهان بازی موقتاً در حالت تعمیرات است؛ کمی بعد بازگرد.",
+    "maintenance_format": "قالب: مدیریت تعمیرات روشن یا مدیریت تعمیرات خاموش",
     "admin_status": "مرکز مدیریت RAZEN\\nبازیکنان: {players}\\nباس‌های فعال: {bosses}\\nرویدادهای فعال: {events}\\nگزارش‌های ثبت‌شده: {audits}",
 }
