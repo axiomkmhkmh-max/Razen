@@ -48,6 +48,10 @@ class OperationsService:
         damage = max(8, int(player.get("stats", {}).get("strength", 10)) * 2)
         updated = await self.repo.damage_boss(boss["_id"], telegram_id, damage)
         if updated is None:
+            current = await self.repo.bosses.find_one({"_id": boss["_id"]})
+            if current and current.get("status") == "defeated":
+                await self.repo.distribute_boss_rewards(current["_id"], data["drop"])
+                return "boss_defeated", current, 0
             return "boss_defeated", boss, 0
         await self.repo.audit_action(telegram_id, "boss_attack", "damage",
                                      {"boss": boss_key, "damage": damage})
