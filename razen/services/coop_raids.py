@@ -105,19 +105,23 @@ class CoopRaidService:
         boss = raid["boss"]
         for player_key in raid["members"]:
             player_id = int(player_key)
-            claim = await self.players.update_one(
+            await self.players.update_one(
                 {"telegram_id": player_id, f"coop_raid_rewards.{raid_key}": {"$ne": True}},
                 {"$inc": {"experience": int(boss.get("reward_xp", 0)),
                           "gold": int(boss.get("reward_gold", 0))},
                  "$set": {f"coop_raid_rewards.{raid_key}": True}},
             )
-            if claim.matched_count:
-                await self.inventory.update_one(
-                    {"telegram_id": player_id},
-                    {"$setOnInsert": {"created_at": datetime.now(UTC)},
-                     "$inc": {f"items.{boss['drop_item']}": 1}},
-                    upsert=True,
-                )
+            await self.inventory.update_one(
+                {"telegram_id": player_id},
+                {"$setOnInsert": {"created_at": datetime.now(UTC)}},
+                upsert=True,
+            )
+            await self.inventory.update_one(
+                {"telegram_id": player_id,
+                 f"coop_raid_reward_claims.{raid_key}.drop": {"$ne": True}},
+                {"$inc": {f"items.{boss['drop_item']}": 1},
+                 "$set": {f"coop_raid_reward_claims.{raid_key}.drop": True}},
+            )
 
     async def status(self, raid_id: str, player_id: int) -> dict | None:
         oid = self._id(raid_id)
