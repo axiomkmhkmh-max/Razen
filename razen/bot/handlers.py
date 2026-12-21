@@ -135,8 +135,13 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             return
         lines = [messages(locale)["inventory_title"].format(gold=player.get("gold", 100))]
         for key, quantity in sorted(items.items()):
-            if quantity > 0 and key in ITEM_NAMES:
+            if quantity <= 0:
+                continue
+            if key in ITEM_NAMES:
                 lines.append(f"• {ITEM_NAMES[key][0 if locale == 'fa' else 1]} × {quantity}")
+            elif item_by_id(key):
+                generated = item_by_id(key)
+                lines.append(f"• {key} [{generated['rank']}/{generated['slot']}] × {quantity}")
         await message.answer("\n".join(lines))
 
     async def gather(message: Message, locale: str, region: str) -> None:
