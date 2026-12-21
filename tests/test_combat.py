@@ -76,3 +76,37 @@ def test_stun_skips_enemy_counterattack(monkeypatch):
         strength=12, defense=10, enemy_status="stun", enemy_status_turns=1,
     )
     assert result.player_hp == 100
+
+def test_brute_enemy_uses_heavy_attack_on_third_turn(monkeypatch):
+    monkeypatch.setattr("razen.domain.combat.secrets.randbelow", lambda _: 0)
+    normal = resolve_turn(
+        action="strike", player_hp=100, player_mana=50, enemy_hp=500,
+        strength=1, defense=0, enemy_attack=30, enemy_style="brute", turn_number=1,
+    )
+    heavy = resolve_turn(
+        action="strike", player_hp=100, player_mana=50, enemy_hp=500,
+        strength=1, defense=0, enemy_attack=30, enemy_style="brute", turn_number=3,
+    )
+    assert normal.player_hp - heavy.player_hp == 15
+
+
+def test_arcane_enemy_drains_mana_on_third_turn(monkeypatch):
+    monkeypatch.setattr("razen.domain.combat.secrets.randbelow", lambda _: 0)
+    result = resolve_turn(
+        action="strike", player_hp=100, player_mana=50, enemy_hp=500,
+        strength=1, defense=0, enemy_attack=10, enemy_style="arcane", turn_number=3,
+    )
+    assert result.player_mana == 45
+
+
+def test_guardian_enemy_has_periodic_defensive_turn(monkeypatch):
+    monkeypatch.setattr("razen.domain.combat.secrets.randbelow", lambda _: 0)
+    normal = resolve_turn(
+        action="strike", player_hp=100, player_mana=50, enemy_hp=500,
+        strength=1, defense=0, enemy_attack=30, enemy_style="guardian", turn_number=1,
+    )
+    guarded = resolve_turn(
+        action="strike", player_hp=100, player_mana=50, enemy_hp=500,
+        strength=1, defense=0, enemy_attack=30, enemy_style="guardian", turn_number=2,
+    )
+    assert guarded.player_hp > normal.player_hp

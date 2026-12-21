@@ -14,6 +14,18 @@ class Settings(BaseSettings):
     mongodb_database: str = "razen"
     log_level: str = "INFO"
     default_locale: str = "fa"
+    admin_ids: str = ""
+
+    @property
+    def admin_id_set(self) -> set[int]:
+        result: set[int] = set()
+        for value in self.admin_ids.split(","):
+            try:
+                if value.strip():
+                    result.add(int(value.strip()))
+            except ValueError:
+                continue
+        return result
 
 
 @lru_cache(maxsize=1)

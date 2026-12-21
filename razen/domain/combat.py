@@ -19,7 +19,8 @@ def resolve_turn(*, action: str, player_hp: int, player_mana: int,
                  enemy_hp: int, strength: int, defense: int,
                  spell: dict | None = None, guarding: bool = False,
                  enemy_attack: int = 12, enemy_status: str | None = None,
-                 enemy_status_turns: int = 0) -> TurnResult:
+                 enemy_status_turns: int = 0, enemy_style: str = "balanced",
+                 turn_number: int = 1) -> TurnResult:
     if action not in {"strike", "guard", "dodge", "spell"}:
         raise ValueError("Unsupported combat action")
     mana = player_mana
@@ -74,6 +75,12 @@ def resolve_turn(*, action: str, player_hp: int, player_mana: int,
         return TurnResult(player_hp, enemy_hp, mana, key, damage, status, turns)
 
     enemy_hit = max(3, enemy_attack - defense // 5 + secrets.randbelow(8))
+    if enemy_style == "brute" and turn_number % 3 == 0:
+        enemy_hit = int(enemy_hit * 1.5)
+    elif enemy_style == "arcane" and turn_number % 3 == 0:
+        mana = max(0, mana - 5)
+    elif enemy_style == "guardian" and turn_number % 2 == 0:
+        enemy_hit = max(1, int(enemy_hit * 0.75))
     if guarding:
         enemy_hit = max(1, enemy_hit // 3)
     elif action == "dodge":

@@ -1,0 +1,120 @@
+"""Application services for seven advanced RAZEN systems."""
+
+from datetime import UTC, datetime, timedelta
+
+from razen.data.endgame import EQUIPMENT, WORLD_BOSSES, WORLD_EVENTS
+from razen.domain.operations import cooldown_seconds, valid_equipment
+from razen.repositories.operations import OperationsRepository
+
+
+class OperationsService:
+    def __init__(self, repository: OperationsRepository, admin_ids: set[int] | None = None):
+        self.repo = repository
+        self.admin_ids = admin_ids or set()
+
+    def is_admin(self, telegram_id: int) -> bool:
+        return telegram_id in self.admin_ids
+
+    async def _allowed(self, telegram_id: int, action: str) -> bool:
+        allowed = await self.repo.claim_cooldown(
+            telegram_id, action, datetime.now(UTC), cooldown_seconds(action)
+        )
+        await self.repo.audit_action(telegram_id, action,
+                                     "allowed" if allowed else "rate_limited")
+        return allowed
+
+    async def boss_status(self, boss_key: str = "demon_king") -> tuple[str, dict | None]:
+        data = WORLD_BOSSES.get(boss_key)
+        if data is None:
+            return "unknown_boss", None
+        cycle = datetime.now(UTC).strftime("%Y-%m-%d")
+        return "ok", await self.repo.get_or_create_boss(boss_key, data, cycle)
+
+    async def boss_attack(self, telegram_id: int, boss_key: str = "demon_king"
+                          ) -> tuple[str, dict | None, int]:
+        player = await self.repo.players.find_one({"telegram_id": telegram_id})
+        if player is None:
+            return "no_character", None, 0
+        data = WORLD_BOSSES.get(boss_key)
+        if data is None:
+            return "unknown_boss", None, 0
+        if int(player.get("level", 1)) < data["min_level"]:
+            return "level_low", None, 0
+        if not await self._allowed(telegram_id, "boss_attack"):
+            return "cooldown", None, 0
+        cycle = datetime.now(UTC).strftime("%Y-%m-%d")
+        boss = await self.repo.get_or_create_boss(boss_key, data, cycle)
+        damage = max(8, int(player.get("stats", {}).get("strength", 10)) * 2)
+        updated = await self.repo.damage_boss(boss["_id"], telegram_id, damage)
+        if updated is None:
+            return "boss_defeated", boss, 0
+        await self.repo.audit_action(telegram_id, "boss_attack", "damage",
+                                     {"boss": boss_key, "damage": damage})
+        if player.get("squad"):
+            await self.repo.add_squad_reputation(player["squad"], max(1, damage // 10))
+        if updated["status"] == "defeated":
+            await self.repo.distribute_boss_rewards(updated["_id"], data["drop"])
+        return "boss_defeated" if updated["status"] == "defeated" else "boss_hit", updated, damage
+
+    async def active_event(self) -> dict | None:
+        return await self.repo.active_event(datetime.now(UTC))
+
+    async def start_event(self, telegram_id: int, event_key: str) -> bool:
+        if not self.is_admin(telegram_id) or event_key not in WORLD_EVENTS:
+            await self.repo.audit_action(telegram_id, "start_event", "denied",
+                                         {"event": event_key})
+            return False
+        data = WORLD_EVENTS[event_key]
+        expires = datetime.now(UTC) + timedelta(hours=data["duration_hours"])
+        await self.repo.start_event(event_key, data, expires)
+        await self.repo.audit_action(telegram_id, "start_event", "success",
+                                     {"event": event_key})
+        return True
+
+    async def forge(self, telegram_id: int, item_key: str) -> str:
+        player = await self.repo.players.find_one({"telegram_id": telegram_id})
+        item = EQUIPMENT.get(item_key)
+        if player is None:
+            return "no_character"
+        if item is None:
+            return "unknown_equipment"
+        if not await self._allowed(telegram_id, "forge"):
+            return "cooldown"
+        inventory_doc = await self.repo.inventory.find_one({"telegram_id": telegram_id}) or {}
+        inventory = inventory_doc.get("items", {})
+        if not valid_equipment(item, inventory):
+            return "materials_low"
+        query = {"telegram_id": telegram_id}
+        query.update({f"items.{key}": {"$gte": amount}
+                      for key, amount in item["cost"].items()})
+        increments = {f"items.{key}": -amount for key, amount in item["cost"].items()}
+        consumed = await self.repo.inventory.update_one(query, {"$inc": increments})
+        if consumed.modified_count != 1:
+            return "materials_low"
+        await self.repo.inventory.update_one(
+            {"telegram_id": telegram_id}, {"$inc": {f"items.{item_key}": 1}}
+        )
+        await self.repo.audit_action(telegram_id, "forge", "success", {"item": item_key})
+        return "forged"
+
+    async def equip(self, telegram_id: int, item_key: str) -> str:
+        item = EQUIPMENT.get(item_key)
+        if item is None:
+            return "unknown_equipment"
+        if not await self.repo.equip_item(telegram_id, item_key, item["slot"]):
+            return "item_missing"
+        await self.repo.audit_action(telegram_id, "equip", "success", {"item": item_key})
+        return "equipped"
+
+    async def leaderboard(self) -> list[dict]:
+        return await self.repo.leaderboard()
+
+    async def squad_leaderboard(self) -> list[dict]:
+        return await self.repo.squad_leaderboard()
+
+    async def admin_world_status(self, telegram_id: int) -> tuple[bool, dict | None]:
+        if not self.is_admin(telegram_id):
+            await self.repo.audit_action(telegram_id, "admin_world_status", "denied")
+            return False, None
+        await self.repo.audit_action(telegram_id, "admin_world_status", "success")
+        return True, {"event": await self.active_event(), "metrics": await self.repo.admin_metrics()}

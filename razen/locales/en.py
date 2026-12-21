@@ -23,6 +23,11 @@ MESSAGES = {
         "craft mana_potion — craft an item\n"
         "market / sell ITEM QUANTITY PRICE / buy LISTING_ID — trade\n"
         "create squad NAME / join squad NAME / my squad — squad system\n"
+        "world boss / attack world boss — shared boss encounter\n"
+        "forge rookie_staff / equip rookie_staff — equipment\n"
+        "leaderboard / squad leaderboard — competition\n"
+        "world event — timed events\n"
+        "start event mana_surge / admin status — admin only\n"
         "help — show this message"
     ),
     "name_invalid": "Your name must be between 2 and 24 characters. Try another name.",
@@ -68,4 +73,25 @@ MESSAGES = {
     "craft_help": "Craft with: craft mana_potion or craft reinforced_core",
     "purchase_ok": "Purchase completed.",
     "purchase_failed": "Purchase failed; check the listing or your gold balance.",
+
+    "no_character": "Create your character first.",
+    "boss_missing": "The world boss is unavailable.",
+    "boss_status": "World boss status\\nHP: {hp} / {maximum}\\nState: {status}",
+    "boss_hit": "Attack registered! Damage: {damage}\\nBoss HP: {hp} / {maximum}",
+    "boss_defeated": "This boss has already been defeated in this cycle.",
+    "cooldown": "This action is cooling down. Try again shortly.",
+    "leaderboard_empty": "There are no players to rank yet.",
+    "leaderboard_title": "Mage leaderboard",
+    "event_none": "There is no active world event.",
+    "event_active": "Active world event: {event}",
+    "event_started": "World event started.",
+    "admin_denied": "This operation is restricted to an authorized admin.",
+    "unknown_equipment": "Unknown equipment.",
+    "forged": "Equipment forged successfully.",
+    "item_missing": "You do not own this item.",
+    "equipped": "Equipment equipped successfully.",
+    "squad_rank_empty": "There are no squads to rank yet.",
+    "squad_rank_title": "Magic Knight squad leaderboard",
+    "battle_conflict": "Another action was processed at the same time. Check the current battle state.",
+    "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
 }

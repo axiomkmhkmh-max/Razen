@@ -6,9 +6,18 @@ from razen.repositories.world_economy import WorldEconomyRepository
 
 
 class WorldEconomyService:
-    def __init__(self, repository: WorldEconomyRepository, gameplay):
+    def __init__(self, repository: WorldEconomyRepository, gameplay, operations=None):
         self.repo = repository
         self.gameplay = gameplay
+        self.operations = operations
+
+    async def _event_bonus(self, event_key: str) -> int:
+        if self.operations is None:
+            return 0
+        event = await self.operations.active_event()
+        if event and event.get("event_id") == event_key:
+            return int(event.get("data", {}).get("bonus_xp", 0))
+        return 0
 
     async def gather(self, telegram_id: int, region: str) -> tuple[str, int, dict | None]:
         player = await self.gameplay.repo.players.find_one({"telegram_id": telegram_id})
@@ -20,7 +29,8 @@ class WorldEconomyService:
         amount = await self.repo.collect_region(
             telegram_id, region, data["resource"], data["amount"]
         )
-        updated = await self.gameplay.repo.add_experience(telegram_id, 5)
+        bonus = await self._event_bonus("mana_surge")
+        updated = await self.gameplay.repo.add_experience(telegram_id, 5 + bonus)
         return "gathered", amount, updated
 
     async def enter_dungeon(self, telegram_id: int, dungeon_key: str) -> tuple[str, dict | None]:
@@ -47,7 +57,8 @@ class WorldEconomyService:
         await self.repo.complete_dungeon(
             telegram_id, dungeon_key, dungeon["gold"], dungeon["drops"]
         )
-        updated = await self.gameplay.repo.add_experience(telegram_id, dungeon["xp"])
+        bonus = await self._event_bonus("dungeon_rush")
+        updated = await self.gameplay.repo.add_experience(telegram_id, dungeon["xp"] + bonus)
         return "dungeon_cleared", {"dungeon": dungeon, "player": updated}
 
     async def craft(self, telegram_id: int, recipe_key: str) -> tuple[str, dict | None]:
