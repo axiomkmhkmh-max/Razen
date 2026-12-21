@@ -609,6 +609,29 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             return
 
         phrase = message.text.strip()
+        level_prefix = "تنظیم سطح " if locale == "fa" else "set level "
+        if phrase.casefold().startswith(level_prefix.casefold()):
+            parts = phrase[len(level_prefix):].split()
+            if len(parts) != 2 or not all(part.isdigit() for part in parts):
+                await message.answer(messages(locale)["admin_invalid_amount"])
+            else:
+                result = await operations.admin_set_level(
+                    message.from_user.id, int(parts[0]), int(parts[1])
+                )
+                await message.answer(messages(locale)[result])
+            return
+        broadcast_prefix = "اعلان همگانی " if locale == "fa" else "broadcast "
+        if phrase.casefold().startswith(broadcast_prefix.casefold()):
+            result = await operations.admin_broadcast(
+                message.from_user.id, phrase[len(broadcast_prefix):]
+            )
+            if result.startswith("broadcast:"):
+                _, sent, total = result.split(":")
+                await message.answer(messages(locale)["broadcast_result"].format(
+                    sent=sent, total=total))
+            else:
+                await message.answer(messages(locale)[result])
+            return
         maintenance_prefix = "مدیریت تعمیرات " if locale == "fa" else "admin maintenance "
         if phrase.casefold().startswith(maintenance_prefix.casefold()):
             value = phrase[len(maintenance_prefix):].strip().casefold()
