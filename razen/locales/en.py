@@ -1,6 +1,15 @@
 """English player-facing strings."""
 
 MESSAGES = {
+    "coop_dungeon_created": "Co-op dungeon created: {run_id}\nDungeon: {dungeon}\nStages: {stages} | Energy: {energy}\nJoin with: join coop dungeon {run_id} healer",
+    "coop_dungeon_join_format": "Format: join coop dungeon RUN_ID ROLE",
+    "coop_dungeon_joined": "Joined co-op dungeon {run_id}. Members: {members}/5",
+    "coop_dungeon_action_format": "Format: coop dungeon action RUN_ID strike|guard|heal|mark",
+    "coop_dungeon_progress": "Co-op dungeon progress\nStage: {stage}/{stages} | Phase: {phase}\nWave HP: {stage_hp} | Boss HP: {boss_hp}\nParty health: {party_hp}",
+    "coop_dungeon_cleared": "Co-op dungeon cleared! Each eligible member receives {xp} XP and {gold} gold. Material: {material}",
+    "coop_dungeon_lost": "The party was defeated in the co-op dungeon.",
+    "coop_dungeon_failed": "Co-op dungeon action failed; check the ID, role or party state.",
+
     "raid_created": "Raid created: {raid_id}\nBoss: {boss}\nJoin with: join raid {raid_id} healer",
     "raid_create_failed": "Could not create the raid. Check the boss ID and character.",
     "raid_join_format": "Format: join raid RAID_ID ROLE (tank/healer/striker/support)",
