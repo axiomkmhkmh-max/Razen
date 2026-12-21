@@ -45,3 +45,39 @@ def build_stage_profile(dungeon: dict, stage: int) -> dict:
         "hazard_damage": max(1, int(dungeon["hazard_damage"] * modifier_attack)),
         "modifier": dungeon["modifier"],
     }
+
+
+def apply_stage_mechanic(*, profile: dict, turn: int, action: str,
+                         player_hp: int, player_mana: int, enemy_hp: int,
+                         damage: int, spell_power: int = 0) -> dict:
+    """Apply the dungeon type's gameplay rule after the base combat exchange."""
+    mechanic = profile["mechanic"]
+    hazard = int(profile["hazard_damage"])
+    hp = int(player_hp)
+    mana = int(player_mana)
+    foe_hp = int(enemy_hp)
+    dealt = max(0, int(damage))
+
+    if mechanic == "attrition" and turn % 3 == 0:
+        hp -= max(1, hazard // 3)
+    elif mechanic == "rune_instability" and action == "spell":
+        mana = max(0, mana - max(1, spell_power // 8))
+    elif mechanic == "ambush_window" and action == "dodge":
+        foe_hp = max(0, foe_hp - max(1, hazard // 2))
+    elif mechanic == "fortified_wave" and action == "strike":
+        foe_hp = min(foe_hp + min(12, dealt // 4), foe_hp + 12)
+    elif mechanic == "affinity_trial" and action == "spell":
+        foe_hp = max(0, foe_hp - max(1, spell_power // 5))
+    elif mechanic == "rift_surge" and turn % 4 == 0:
+        mana = max(0, mana - max(2, hazard // 4))
+    elif mechanic == "maze_pressure" and action not in {"dodge", "guard"}:
+        hp -= max(1, hazard // 5)
+    elif mechanic == "raid_phase" and turn % 3 == 0:
+        hp -= max(1, hazard // 3)
+    elif mechanic == "expedition_hazard" and turn % 4 == 0:
+        hp -= max(1, hazard // 2)
+    elif mechanic == "wave_pressure" and turn % 3 == 0 and foe_hp > 0:
+        foe_hp = min(foe_hp + max(1, hazard // 3), foe_hp + 15)
+
+    return {"player_hp": max(0, hp), "player_mana": mana,
+            "enemy_hp": max(0, foe_hp)}
