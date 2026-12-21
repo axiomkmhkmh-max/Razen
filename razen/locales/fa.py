@@ -125,7 +125,7 @@ MESSAGES = {
     "catalogue_list_header": "فهرست {kind} | صفحه {page}/{pages} | تعداد کل: {total}",
     "catalogue_list_boss": "{id} — {name} | سطح {level} | HP {hp} | ATK {attack}",
     "catalogue_list_dungeon": "{id} — {name} | سطح {level} | مراحل {stages} | {kind}",
-    "catalogue_list_item": "{id} — {rank} | {slot} | {family} | اثر: {effect}",
+    "catalogue_list_item": "{id} — {name} | {rank} | {slot} | {family} | اثر: {effect}",
     "catalogue_missing": "شناسه‌ای با این مشخصات پیدا نشد.",
     "catalogue_boss": "باس: {name}\\nسطح: {level} | HP: {hp} | ATK: {attack} | DEF: {defense}\\nسبک هوش مصنوعی: {style}\\nتوانایی‌ها:",
     "catalogue_dungeon": "سیاه‌چال: {name}\\nسطح ورود: {level} | مراحل: {stages} | نوع: {kind}\\nآسیب محیطی: {hazard}\\nپاداش: {xp} XP / {gold} Gold\\nباس نهایی: {boss}\\nمکانیک‌ها: {mechanics}",
