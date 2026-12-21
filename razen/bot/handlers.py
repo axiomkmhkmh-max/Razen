@@ -293,11 +293,32 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             return
         status, raid = await coop_raids.act(parts[0], message.from_user.id, parts[1].casefold())
         if status in {"action_saved", "round_resolved"} and raid:
-            await message.answer(messages(locale)["raid_action_result"].format(
-                round=raid["round"], boss_hp=raid["boss_hp"],
-                party_hp=raid["party_hp"], members=len(raid["members"])))
+            if raid["status"] == "cleared":
+                await message.answer(messages(locale)["raid_cleared"].format(
+                    xp=raid["boss"].get("reward_xp", 0),
+                    gold=raid["boss"].get("reward_gold", 0),
+                    drop=raid["boss"].get("drop_item", "—")))
+            else:
+                await message.answer(messages(locale)["raid_action_result"].format(
+                    round=raid["round"], boss_hp=raid["boss_hp"],
+                    party_hp=raid["party_hp"], members=len(raid["members"])))
         else:
             await message.answer(messages(locale)["raid_action_failed"])
+
+    async def raid_status(message: Message, locale: str, raid_id: str) -> None:
+        raid = await coop_raids.status(raid_id.strip(), message.from_user.id)
+        if raid is None:
+            await message.answer(messages(locale)["raid_action_failed"])
+            return
+        if raid["status"] == "cleared":
+            await message.answer(messages(locale)["raid_cleared"].format(
+                xp=raid["boss"].get("reward_xp", 0),
+                gold=raid["boss"].get("reward_gold", 0),
+                drop=raid["boss"].get("drop_item", "—")))
+            return
+        await message.answer(messages(locale)["raid_action_result"].format(
+            round=raid["round"], boss_hp=raid["boss_hp"],
+            party_hp=raid["party_hp"], members=len(raid["members"])))
 
     async def choose_dungeon_path(message: Message, locale: str, choice: str) -> None:
         status, run = await dungeon_runs.choose_path(message.from_user.id, choice)
@@ -553,6 +574,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register_prefix("raid_create", {"ساخت رید", "create raid"}, create_raid)
     text_router.register_prefix("raid_join", {"عضویت رید", "join raid"}, join_raid)
     text_router.register_prefix("raid_action", {"حرکت رید", "raid action"}, raid_action)
+    text_router.register_prefix("raid_status", {"وضعیت رید", "raid status"}, raid_status)
     text_router.register_prefix("dungeon_path", {"انتخاب مسیر", "choose path"}, choose_dungeon_path)
     text_router.register_prefix("dungeon_spell", {"جادو در دانجن", "dungeon cast"},
                                 lambda m, l, key: catalogue_dungeon_action(m, l, "spell", key.replace(" ", "_")))
