@@ -3,7 +3,9 @@ from datetime import UTC, datetime
 
 from pymongo.errors import DuplicateKeyError
 
-from razen.data.content_catalog import boss_by_id\nfrom razen.data.endgame import EQUIPMENT\nfrom razen.domain.operations import equipment_bonuses, equipped_item_effects
+from razen.data.content_catalog import boss_by_id
+from razen.data.endgame import EQUIPMENT
+from razen.domain.operations import equipment_bonuses, equipped_item_effects
 from razen.data.spells import SPELLS
 from razen.domain.boss_combat import resolve_boss_round
 
@@ -61,7 +63,11 @@ class BossFightService:
             boss=fight["boss"], boss_hp=int(fight["boss_hp"]),
             player_hp=int(fight["player_hp"]), player_mana=int(fight["player_mana"]),
             strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
-            action=action, turn=int(fight.get("turn", 0)) + 1, spell=spell,\n            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),\n            critical=stats.get("critical", 0), speed=stats.get("speed", 0),\n            magic_power=stats.get("magic_power", 0), evasion=stats.get("evasion", 0),\n            accuracy=stats.get("accuracy", 0), max_hp=stats.get("hp", 100),
+            action=action, turn=int(fight.get("turn", 0)) + 1, spell=spell,
+            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),
+            critical=stats.get("critical", 0), speed=stats.get("speed", 0),
+            magic_power=stats.get("magic_power", 0), evasion=stats.get("evasion", 0),
+            accuracy=stats.get("accuracy", 0), max_hp=stats.get("hp", 100),
         )
         if result["message"] == "low_mana":
             return "low_mana", fight
