@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     default_locale: str = "fa"
     admin_ids: str = ""
     log_channel_id: str = ""
+    owner_id: int = 8766176697
+    app_version: str = "1.0.0"
 
     @property
     def log_channel_id_value(self) -> int | None:
@@ -33,6 +35,7 @@ class Settings(BaseSettings):
                     result.add(int(value.strip()))
             except ValueError:
                 continue
+        result.add(self.owner_id)
         return result
 
 
