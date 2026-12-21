@@ -205,11 +205,10 @@ def setup_panels(dispatcher: Dispatcher, bot: Bot, players, locale_for) -> None:
 
     router = Router()
 
-    @router.callback_query(F.data.startswith(PREFIX))
+    @router.callback_query(F.data.startswith(PREFIX) | F.data.startswith(REG_PREFIX))
     async def pressed(callback: CallbackQuery, event_update: Update) -> None:
-        button = BUTTONS.get(callback.data.removeprefix(PREFIX))
-        message = callback.message
-        if button is None or not isinstance(message, Message):
+        message = callback.message;
+        if not isinstance(message, Message):
             await callback.answer()
             return
         locale = locale_for(callback.from_user.language_code, "fa")
@@ -246,6 +245,10 @@ def setup_panels(dispatcher: Dispatcher, bot: Bot, players, locale_for) -> None:
                 key = {"invalid_region":"registration_region_invalid","invalid_style":"registration_style_invalid",
                        "confirm_required":"registration_confirm_required","taken":"name_taken"}.get(status,"registration_missing")
                 await message.answer(catalog[key])
+            return
+        button = BUTTONS.get(callback.data.removeprefix(PREFIX))
+        if button is None:
+            await callback.answer()
             return
         if await players.registration_pending(callback.from_user.id):
             text = "ابتدا مرحله ثبت‌نام را کامل کن." if locale == "fa" else "Complete registration first."
