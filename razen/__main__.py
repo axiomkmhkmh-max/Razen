@@ -60,6 +60,11 @@ async def main() -> None:
     )
 
     try:
+        await client.admin.command("ping")
+        identity = await bot.get_me()
+        logging.getLogger(__name__).info(
+            "RAZEN startup checks passed: mongo=ok telegram_bot_id=%s", identity.id
+        )
         await dispatcher.start_polling(bot)
     finally:
         await bot.session.close()
