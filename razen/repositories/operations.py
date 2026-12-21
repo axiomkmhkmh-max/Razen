@@ -15,6 +15,7 @@ class OperationsRepository:
         self.cooldowns = database["action_cooldowns"]
         self.audit = database["audit_log"]
         self.squads = database["squads"]
+        self.world_settings = database["world_settings"]
 
     async def ensure_indexes(self) -> None:
         await self.bosses.create_index([("status", ASCENDING), ("updated_at", ASCENDING)])
@@ -22,6 +23,7 @@ class OperationsRepository:
         await self.cooldowns.create_index([("telegram_id", ASCENDING), ("action", ASCENDING)], unique=True)
         await self.audit.create_index([("created_at", ASCENDING)])
         await self.audit.create_index([("telegram_id", ASCENDING), ("action", ASCENDING)])
+        await self.world_settings.create_index([("_id", ASCENDING)], unique=True)
 
     async def claim_cooldown(self, telegram_id: int, action: str, now: datetime,
                              seconds: int) -> bool:
@@ -148,6 +150,16 @@ class OperationsRepository:
         cursor = self.squads.find({}, {"name": 1, "level": 1, "reputation": 1, "members": 1})
         cursor = cursor.sort([("reputation", -1), ("level", -1)]).limit(limit)
         return await cursor.to_list(length=limit)
+
+    async def set_world_setting(self, key: str, value) -> None:
+        await self.world_settings.update_one(
+            {"_id": key}, {"$set": {"value": value, "updated_at": datetime.now(UTC)}},
+            upsert=True,
+        )
+
+    async def get_world_setting(self, key: str, default=None):
+        row = await self.world_settings.find_one({"_id": key})
+        return row.get("value", default) if row else default
 
     async def admin_metrics(self) -> dict:
         return {
