@@ -595,6 +595,9 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
         if not message.text or message.text.startswith("/"):
             return
         locale = locale_for(message.from_user.language_code, "fa")
+        if await operations.maintenance_enabled() and not operations.is_admin(message.from_user.id):
+            await message.answer(messages(locale)["maintenance_active"])
+            return
         if await operations.player_is_banned(message.from_user.id):
             await message.answer(messages(locale)["player_banned"])
             return
@@ -606,6 +609,16 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             return
 
         phrase = message.text.strip()
+        maintenance_prefix = "مدیریت تعمیرات " if locale == "fa" else "admin maintenance "
+        if phrase.casefold().startswith(maintenance_prefix.casefold()):
+            value = phrase[len(maintenance_prefix):].strip().casefold()
+            if value not in {"on", "off", "روشن", "خاموش"}:
+                await message.answer(messages(locale)["maintenance_format"])
+            else:
+                enabled = value in {"on", "روشن"}
+                result = await operations.set_maintenance(message.from_user.id, enabled)
+                await message.answer(messages(locale)[result])
+            return
         prefix_match = text_router.resolve_prefix(phrase)
         if prefix_match is not None:
             prefix_route, remainder = prefix_match
