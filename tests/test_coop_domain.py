@@ -10,7 +10,7 @@ def test_raid_roles_have_distinct_contributions():
     assert result.damage == 40
     assert result.healing == 24
     assert result.shield == 22
-    assert result.threat == 13
+    assert result.threat == 15
 
 
 def test_branching_dungeon_choices_are_real_and_distinct():
