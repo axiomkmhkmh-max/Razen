@@ -89,10 +89,12 @@ def resolve_turn(*, action: str, player_hp: int, player_mana: int,
         for gear in effects:
             if gear.get("effect") == "lifesteal":
                 player_hp = min(max_hp or (100 + strength * 2), player_hp + damage * int(gear.get("power", 0)) // 100)
-            elif gear.get("effect") == "regen":
-                player_hp = min(max_hp or (100 + strength * 2), player_hp + int(gear.get("power", 0)))
-            elif gear.get("effect") == "mana_surge":
-                mana += int(gear.get("power", 0))
+
+    for gear in effects:
+        if gear.get("effect") == "regen":
+            player_hp = min(max_hp or (100 + strength * 2), player_hp + int(gear.get("power", 0)))
+        elif gear.get("effect") == "mana_surge":
+            mana += int(gear.get("power", 0))
 
     if enemy_hp <= 0 or stunned:
         return TurnResult(player_hp, enemy_hp, mana, key, damage, status, turns)
