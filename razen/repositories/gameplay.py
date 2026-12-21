@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from razen.domain.progression import calculate_progress, base_stats
+from razen.domain.progression import base_stats, calculate_progress
 
 
 class GameplayRepository:
