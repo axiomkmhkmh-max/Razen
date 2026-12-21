@@ -16,8 +16,8 @@ from razen.data.world_economy import ITEM_NAMES, REGIONS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
 from razen.services.boss_fights import BossFightService
-from razen.services.dungeon_runs import DungeonRunService
 from razen.services.coop_raids import CoopRaidService
+from razen.services.dungeon_runs import DungeonRunService
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
 from razen.services.minigames import MiniGameService
