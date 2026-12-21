@@ -147,5 +147,7 @@ MESSAGES = {
     "admin_invalid_amount": "The supplied identifier or amount is invalid.",
     "equipment_title": "Currently equipped gear:",
     "equipment_empty": "No equipment is currently equipped.",
+    "maintenance_active": "The game world is temporarily under maintenance. Please try again later.",
+    "maintenance_format": "Format: admin maintenance on or admin maintenance off",
     "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
 }
