@@ -10,6 +10,7 @@ from razen.locales import en, fa
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
 from razen.services.operations import OperationsService\nfrom razen.services.minigames import MiniGameService
+from razen.services.boss_fights import BossFightService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
 
@@ -26,7 +27,7 @@ def messages(locale: str) -> dict[str, str]:
 
 
 def build_text_router(players: PlayerService, grimoires: GrimoireService,
-                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService) -> TextRouter:
+                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService) -> TextRouter:
     text_router = TextRouter()
 
     async def show_help(message: Message, locale: str) -> None:
@@ -244,6 +245,32 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
 
 
 
+
+    async def start_catalogue_boss(message: Message, locale: str, boss_id: str) -> None:
+        status, fight = await boss_fights.start(message.from_user.id, boss_id)
+        if status == "started" and fight:
+            await message.answer(messages(locale)["boss_fight_started"].format(
+                boss=boss_id, hp=fight["boss_hp"], player_hp=fight["player_hp"]))
+        elif status == "fight_exists" and fight:
+            await message.answer(messages(locale)["boss_fight_exists"].format(
+                boss=fight["boss_id"], hp=fight["boss_hp"]))
+        else:
+            await message.answer(messages(locale)[status])
+
+    async def catalogue_boss_action(message: Message, locale: str, action: str,
+                                    spell_key: str | None = None) -> None:
+        status, fight = await boss_fights.act(message.from_user.id, action, spell_key)
+        if fight is None:
+            await message.answer(messages(locale)[status])
+            return
+        if status in {"defeated", "lost"}:
+            key = "boss_fight_victory" if status == "defeated" else "boss_fight_lost"
+        else:
+            key = "boss_fight_turn"
+        await message.answer(messages(locale)[key].format(
+            boss_hp=fight["boss_hp"], player_hp=fight["player_hp"],
+            mana=fight["player_mana"], skill=fight.get("last_boss_skill", "—")))
+
     async def daily_minigame(message: Message, locale: str) -> None:
         status, session = await mini_games.start_daily(message.from_user.id)
         if session is None:
@@ -363,6 +390,24 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             return
 
         phrase = message.text.strip()
+        boss_start_prefix = "شروع نبرد باس " if locale == "fa" else "start boss fight "
+        if phrase.casefold().startswith(boss_start_prefix.casefold()):
+            await start_catalogue_boss(message, locale, phrase[len(boss_start_prefix):].strip().casefold())
+            return
+        if phrase in {"ضربه به باس", "boss strike"}:
+            await catalogue_boss_action(message, locale, "strike")
+            return
+        if phrase in {"دفاع در برابر باس", "boss guard"}:
+            await catalogue_boss_action(message, locale, "guard")
+            return
+        if phrase in {"جا خالی از باس", "boss dodge"}:
+            await catalogue_boss_action(message, locale, "dodge")
+            return
+        boss_spell_prefix = "جادو روی باس " if locale == "fa" else "boss cast "
+        if phrase.casefold().startswith(boss_spell_prefix.casefold()):
+            await catalogue_boss_action(message, locale, "spell",
+                                        phrase[len(boss_spell_prefix):].strip().casefold().replace(" ", "_"))
+            return
         minigame_prefix = "پاسخ مینی‌گیم " if locale == "fa" else "mini game answer "
         if phrase.casefold().startswith(minigame_prefix.casefold()):
             await minigame_answer(message, locale, phrase[len(minigame_prefix):].strip())
