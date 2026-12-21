@@ -7,7 +7,6 @@ from razen.data.spells import SPELLS
 from razen.domain.combat import resolve_turn
 from razen.repositories.gameplay import GameplayRepository
 
-
 REGIONS = {
     "central": ("قلمرو مرکزی", "Central Kingdom"),
     "forest": ("جنگل زمرد", "Emerald Forest"),
