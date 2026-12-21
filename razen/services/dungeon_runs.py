@@ -93,7 +93,7 @@ class DungeonRunService:
                 boss=run["boss"], boss_hp=boss_hp,
                 player_hp=int(run["player_hp"]), player_mana=int(run["player_mana"]),
                 strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
-                action=action, turn=turn, spell=spell, gear_effects=effects,
+                action=action, turn=turn, spell=spell, gear_effects=effects, critical=stats.get("critical", 0),\n                speed=stats.get("speed", 0), magic_power=stats.get("magic_power", 0),\n                evasion=stats.get("evasion", 0), accuracy=stats.get("accuracy", 0),\n                max_hp=stats.get("hp", 100), critical=stats.get("critical", 0),\n                speed=stats.get("speed", 0), magic_power=stats.get("magic_power", 0),\n                evasion=stats.get("evasion", 0), accuracy=stats.get("accuracy", 0),\n                max_hp=stats.get("hp", 100),
             )
             if result["message"] == "low_mana":
                 return "low_mana", run
