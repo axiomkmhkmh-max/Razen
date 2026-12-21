@@ -63,8 +63,9 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
                 skill = {"id": "frozen", "kind": "guard", "power": 0, "cooldown": 1}
         if phase == 2:
             player_damage = int(player_damage * 1.2)
-    if skill["kind"] in {"guard", "fear"}:
-        player_damage = int(player_damage * (0.55 if skill["kind"] == "guard" else 0.72))
+    if skill["kind"] in {"guard", "fear", "stun"}:
+        reduction = {"guard": 0.55, "fear": 0.72, "stun": 0.8}[skill["kind"]]
+        player_damage = int(player_damage * reduction)
     boss_hp = max(0, boss_hp - max(0, player_damage - int(boss["defense"] * 0.25)))
 
     incoming = int(skill["power"])
@@ -84,7 +85,6 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
         incoming = int(incoming * 1.15)
     elif skill["kind"] == "stun":
         incoming = int(incoming * 0.8)
-        player_damage = int(player_damage * 0.8)
     elif skill["kind"] == "counter":
         incoming += max(1, player_damage // 4)
     if phase == 2:
