@@ -23,6 +23,11 @@ MESSAGES = {
         "craft mana_potion — craft an item\n"
         "market / sell ITEM QUANTITY PRICE / buy LISTING_ID — trade\n"
         "create squad NAME / join squad NAME / my squad — squad system\n"
+        "world boss / attack world boss — shared boss encounter\n"
+        "forge rookie_staff / equip rookie_staff — equipment\n"
+        "leaderboard / squad leaderboard — competition\n"
+        "world event — timed events\n"
+        "start event mana_surge / admin status — admin only\n"
         "help — show this message"
     ),
     "name_invalid": "Your name must be between 2 and 24 characters. Try another name.",
