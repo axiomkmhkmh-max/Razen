@@ -45,7 +45,7 @@ class WorldEconomyService:
         if result.modified_count != 1:
             return "energy_low", dungeon
         await self.repo.complete_dungeon(
-            telegram_id, dungeon_key, dungeon["xp"], dungeon["gold"], dungeon["drops"]
+            telegram_id, dungeon_key, dungeon["gold"], dungeon["drops"]
         )
         updated = await self.gameplay.repo.add_experience(telegram_id, dungeon["xp"])
         return "dungeon_cleared", {"dungeon": dungeon, "player": updated}
