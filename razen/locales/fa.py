@@ -72,7 +72,7 @@ MESSAGES = {
     "listing_format": "قالب: فروش ITEM_KEY تعداد قیمت",
     "craft_help": "ساخت آیتم mana_potion یا ساخت آیتم reinforced_core",
     "purchase_ok": "خرید با موفقیت انجام شد.",
-    "purchase_failed": "خرید انجام نشد؛ آگهی یا موجودی طلا را بررسی کن.",,
+    "purchase_failed": "خرید انجام نشد؛ آگهی یا موجودی طلا را بررسی کن.",
 
     "no_character": "ابتدا شخصیتت را بساز.",
     "boss_missing": "باس جهانی در دسترس نیست.",
@@ -90,7 +90,6 @@ MESSAGES = {
     "forged": "تجهیزات با موفقیت ساخته شد.",
     "item_missing": "این آیتم در موجودی تو نیست.",
     "equipped": "تجهیزات با موفقیت فعال شد.",
-,
     "squad_rank_empty": "هنوز جوخه‌ای برای رتبه‌بندی وجود ندارد.",
     "squad_rank_title": "رتبه‌بندی جوخه‌های شوالیه جادو",
     "admin_status": "مرکز مدیریت RAZEN\\nبازیکنان: {players}\\nباس‌های فعال: {bosses}\\nرویدادهای فعال: {events}\\nگزارش‌های ثبت‌شده: {audits}",
