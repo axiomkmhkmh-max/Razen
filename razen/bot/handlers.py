@@ -17,6 +17,7 @@ from razen.interaction.router import TextRouter
 from razen.locales import en, fa
 from razen.services.boss_fights import BossFightService
 from razen.services.dungeon_runs import DungeonRunService
+from razen.services.coop_raids import CoopRaidService
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
 from razen.services.minigames import MiniGameService
@@ -37,7 +38,7 @@ def messages(locale: str) -> dict[str, str]:
 
 
 def build_text_router(players: PlayerService, grimoires: GrimoireService,
-                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService) -> TextRouter:
+                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService, coop_raids: CoopRaidService) -> TextRouter:
     text_router = TextRouter()
 
     async def show_help(message: Message, locale: str) -> None:
@@ -264,6 +265,47 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
 
 
 
+
+    async def create_raid(message: Message, locale: str, boss_id: str) -> None:
+        status, raid = await coop_raids.create(message.from_user.id, boss_id.strip())
+        if status == "created":
+            await message.answer(messages(locale)["raid_created"].format(
+                raid_id=str(raid["_id"]), boss=boss_id.strip()))
+        else:
+            await message.answer(messages(locale)["raid_create_failed"])
+
+    async def join_raid(message: Message, locale: str, payload: str) -> None:
+        parts = payload.split()
+        if len(parts) != 2:
+            await message.answer(messages(locale)["raid_join_format"])
+            return
+        status, raid = await coop_raids.join(parts[0], message.from_user.id, parts[1].casefold())
+        if status == "joined" and raid:
+            await message.answer(messages(locale)["raid_joined"].format(
+                raid_id=str(raid["_id"]), members=len(raid["members"])))
+        else:
+            await message.answer(messages(locale)["raid_join_failed"])
+
+    async def raid_action(message: Message, locale: str, payload: str) -> None:
+        parts = payload.split()
+        if len(parts) != 2:
+            await message.answer(messages(locale)["raid_action_format"])
+            return
+        status, raid = await coop_raids.act(parts[0], message.from_user.id, parts[1].casefold())
+        if status in {"action_saved", "round_resolved"} and raid:
+            await message.answer(messages(locale)["raid_action_result"].format(
+                round=raid["round"], boss_hp=raid["boss_hp"],
+                party_hp=raid["party_hp"], members=len(raid["members"])))
+        else:
+            await message.answer(messages(locale)["raid_action_failed"])
+
+    async def choose_dungeon_path(message: Message, locale: str, choice: str) -> None:
+        status, run = await dungeon_runs.choose_path(message.from_user.id, choice)
+        if status == "branch_chosen" and run:
+            await message.answer(messages(locale)["dungeon_branch_chosen"].format(
+                node=run.get("branch_node", "—"), modifier=run.get("branch_modifier", "—")))
+        else:
+            await message.answer(messages(locale)[status])
 
     async def start_catalogue_dungeon(message: Message, locale: str, dungeon_id: str) -> None:
         status, run = await dungeon_runs.start(message.from_user.id, dungeon_id)
@@ -508,6 +550,10 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("boss_dodge", {"جا خالی از باس", "boss dodge"},
                          lambda m, l: catalogue_boss_action(m, l, "dodge"))
     text_router.register_prefix("dungeon_start", {"شروع دانجن", "start dungeon"}, start_catalogue_dungeon)
+    text_router.register_prefix("raid_create", {"ساخت رید", "create raid"}, create_raid)
+    text_router.register_prefix("raid_join", {"عضویت رید", "join raid"}, join_raid)
+    text_router.register_prefix("raid_action", {"حرکت رید", "raid action"}, raid_action)
+    text_router.register_prefix("dungeon_path", {"انتخاب مسیر", "choose path"}, choose_dungeon_path)
     text_router.register_prefix("dungeon_spell", {"جادو در دانجن", "dungeon cast"},
                                 lambda m, l, key: catalogue_dungeon_action(m, l, "spell", key.replace(" ", "_")))
     text_router.register_prefix("boss_start", {"شروع نبرد باس", "start boss fight"}, start_catalogue_boss)
@@ -541,8 +587,8 @@ async def start_handler(message: Message) -> None:
 
 
 def register_text_handlers(dispatcher, players: PlayerService, grimoires: GrimoireService,
-                           game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService) -> None:
-    text_router = build_text_router(players, grimoires, game, world, operations, mini_games, boss_fights, dungeon_runs)
+                           game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService, coop_raids: CoopRaidService) -> None:
+    text_router = build_text_router(players, grimoires, game, world, operations, mini_games, boss_fights, dungeon_runs, coop_raids)
 
     @router.message()
     async def text_handler(message: Message) -> None:
