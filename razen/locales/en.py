@@ -92,5 +92,6 @@ MESSAGES = {
     "equipped": "Equipment equipped successfully.",
     "squad_rank_empty": "There are no squads to rank yet.",
     "squad_rank_title": "Magic Knight squad leaderboard",
+    "battle_conflict": "Another action was processed at the same time. Check the current battle state.",
     "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
 }
