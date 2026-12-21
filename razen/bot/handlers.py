@@ -4,12 +4,14 @@ from aiogram import Router
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 
-from razen.data.content_catalog import boss_by_id, dungeon_by_id, item_by_id\nfrom razen.data.world_economy import ITEM_NAMES, REGIONS
+from razen.data.content_catalog import boss_by_id, dungeon_by_id, item_by_id
+from razen.data.world_economy import ITEM_NAMES, REGIONS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
-from razen.services.operations import OperationsService\nfrom razen.services.minigames import MiniGameService
+from razen.services.operations import OperationsService
+from razen.services.minigames import MiniGameService
 from razen.services.boss_fights import BossFightService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
@@ -231,7 +233,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         lines = [messages(locale)["squad_rank_title"]]
         for index, squad in enumerate(squads, 1):
             lines.append(f"{index}. {squad['name']} — {squad.get('reputation', 0)} RP")
-        await message.answer("\\n".join(lines))
+        await message.answer("\n".join(lines))
 
     async def admin_status(message: Message, locale: str) -> None:
         allowed, status = await operations.admin_world_status(message.from_user.id)
@@ -308,7 +310,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         ]
         for skill in boss["skills"]:
             lines.append(f"• {skill['id']} — {skill['kind']} | {skill['power']} DMG/Power | CD {skill['cooldown']}")
-        await message.answer("\\n".join(lines))
+        await message.answer("\n".join(lines))
 
     async def inspect_dungeon(message: Message, locale: str, dungeon_id: str) -> None:
         dungeon_data = dungeon_by_id(dungeon_id)
@@ -336,7 +338,8 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             material=item["material"], cost=", ".join(
                 f"{key} × {amount}" for key, amount in item["craft_cost"].items()),
             sell=item["sell_value"]))
-\n    text_router.register("help", {"راهنما", "help"}, show_help)
+
+    text_router.register("help", {"راهنما", "help"}, show_help)
     text_router.register("profile", {"دنیای من", "پروفایل من", "شخصیت من", "my world", "my profile"}, show_profile)
     text_router.register("begin", {"شروع ماجراجویی", "شروع بازی", "begin adventure", "start adventure"}, begin)
     text_router.register("grimoire_ceremony", {"مراسم گریمور", "دریافت گریمور", "گریمور من", "grimoire ceremony", "my grimoire"}, grimoire_ceremony)
@@ -363,7 +366,8 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("squad_leaderboard", {"رتبه‌بندی جوخه‌ها", "squad leaderboard"}, squad_leaderboard)
     text_router.register("admin_status", {"وضعیت مدیریت", "admin status"}, admin_status)
     text_router.register("event_status", {"رویداد جهانی", "world event"}, event_status)
-    text_router.register("daily_minigame", {"مینی‌گیم روزانه", "daily mini game"}, daily_minigame)\n    text_router.register("craft_help", {"دستورهای ساخت", "crafting"}, lambda m, l: m.answer(messages(l)["craft_help"]))
+    text_router.register("daily_minigame", {"مینی‌گیم روزانه", "daily mini game"}, daily_minigame)
+    text_router.register("craft_help", {"دستورهای ساخت", "crafting"}, lambda m, l: m.answer(messages(l)["craft_help"]))
     return text_router
 
 
@@ -374,8 +378,8 @@ async def start_handler(message: Message) -> None:
 
 
 def register_text_handlers(dispatcher, players: PlayerService, grimoires: GrimoireService,
-                           game: GameplayService, world: WorldEconomyService, operations: OperationsService) -> None:
-    text_router = build_text_router(players, grimoires, game, world, operations)
+                           game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService) -> None:
+    text_router = build_text_router(players, grimoires, game, world, operations, mini_games, boss_fights)
 
     @router.message()
     async def text_handler(message: Message) -> None:
