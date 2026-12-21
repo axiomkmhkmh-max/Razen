@@ -9,9 +9,9 @@ from razen.interaction.router import TextRouter
 from razen.locales import en, fa
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
+from razen.services.operations import OperationsService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
-from razen.services.operations import OperationsService
 
 router = Router()
 
@@ -312,10 +312,12 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
         equip_prefix = "تجهیز " if locale == "fa" else "equip "
         event_prefix = "فعال‌سازی رویداد " if locale == "fa" else "start event "
         if phrase.casefold().startswith(forge_prefix.casefold()):
-            await forge_item(message, locale, phrase[len(forge_prefix):].strip().casefold())
+            status = await operations.forge(message.from_user.id, phrase[len(forge_prefix):].strip().casefold())
+            await message.answer(messages(locale)[status])
             return
         if phrase.casefold().startswith(equip_prefix.casefold()):
-            await equip_item(message, locale, phrase[len(equip_prefix):].strip().casefold())
+            status = await operations.equip(message.from_user.id, phrase[len(equip_prefix):].strip().casefold())
+            await message.answer(messages(locale)[status])
             return
         if phrase.casefold().startswith(event_prefix.casefold()):
             ok = await operations.start_event(message.from_user.id, phrase[len(event_prefix):].strip().casefold())
