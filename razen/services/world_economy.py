@@ -68,9 +68,8 @@ class WorldEconomyService:
             return "no_character", None
         if recipe is None:
             return "unknown_recipe", None
-        if not await self.repo.consume_items(telegram_id, recipe["cost"]):
+        if not await self.repo.craft_items(telegram_id, recipe["cost"], recipe["output"]):
             return "materials_low", recipe
-        await self.repo.add_items(telegram_id, recipe["output"])
         return "crafted", recipe
 
     async def inventory(self, telegram_id: int) -> tuple[dict | None, dict]:
