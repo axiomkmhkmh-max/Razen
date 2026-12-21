@@ -411,6 +411,29 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("admin_status", {"وضعیت مدیریت", "admin status"}, admin_status)
     text_router.register("event_status", {"رویداد جهانی", "world event"}, event_status)
     text_router.register("daily_minigame", {"مینی‌گیم روزانه", "daily mini game"}, daily_minigame)
+    text_router.register("dungeon_strike", {"ضربه در دانجن", "dungeon strike"},
+                         lambda m, l: catalogue_dungeon_action(m, l, "strike"))
+    text_router.register("dungeon_guard", {"دفاع در دانجن", "dungeon guard"},
+                         lambda m, l: catalogue_dungeon_action(m, l, "guard"))
+    text_router.register("dungeon_dodge", {"جا خالی در دانجن", "dungeon dodge"},
+                         lambda m, l: catalogue_dungeon_action(m, l, "dodge"))
+    text_router.register("boss_strike", {"ضربه به باس", "boss strike"},
+                         lambda m, l: catalogue_boss_action(m, l, "strike"))
+    text_router.register("boss_guard", {"دفاع در برابر باس", "boss guard"},
+                         lambda m, l: catalogue_boss_action(m, l, "guard"))
+    text_router.register("boss_dodge", {"جا خالی از باس", "boss dodge"},
+                         lambda m, l: catalogue_boss_action(m, l, "dodge"))
+    text_router.register_prefix("dungeon_start", {"شروع دانجن", "start dungeon"}, start_catalogue_dungeon)
+    text_router.register_prefix("dungeon_spell", {"جادو در دانجن", "dungeon cast"},
+                                lambda m, l, key: catalogue_dungeon_action(m, l, "spell", key.replace(" ", "_")))
+    text_router.register_prefix("boss_start", {"شروع نبرد باس", "start boss fight"}, start_catalogue_boss)
+    text_router.register_prefix("boss_spell", {"جادو روی باس", "boss cast"},
+                                lambda m, l, key: catalogue_boss_action(m, l, "spell", key.replace(" ", "_")))
+    text_router.register_prefix("minigame_answer", {"پاسخ مینی‌گیم", "mini game answer"}, minigame_answer)
+    text_router.register_prefix("inspect_boss", {"مشخصات باس", "inspect boss"}, inspect_boss)
+    text_router.register_prefix("inspect_dungeon", {"مشخصات سیاه‌چال", "inspect dungeon"}, inspect_dungeon)
+    text_router.register_prefix("inspect_item", {"مشخصات آیتم", "inspect item"}, inspect_item)
+
     text_router.register("craft_help", {"دستورهای ساخت", "crafting"}, lambda m, l: m.answer(messages(l)["craft_help"]))
     return text_router
 
@@ -438,55 +461,11 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             return
 
         phrase = message.text.strip()
-        dungeon_start_prefix = "شروع دانجن " if locale == "fa" else "start dungeon "
-        if phrase.casefold().startswith(dungeon_start_prefix.casefold()):
-            await start_catalogue_dungeon(message, locale, phrase[len(dungeon_start_prefix):].strip().casefold())
+        prefix_match = text_router.resolve_prefix(phrase)
+        if prefix_match is not None:
+            prefix_route, remainder = prefix_match
+            await prefix_route.handler(message, locale, remainder)
             return
-        if phrase in {"ضربه در دانجن", "dungeon strike"}:
-            await catalogue_dungeon_action(message, locale, "strike")
-            return
-        if phrase in {"دفاع در دانجن", "dungeon guard"}:
-            await catalogue_dungeon_action(message, locale, "guard")
-            return
-        if phrase in {"جا خالی در دانجن", "dungeon dodge"}:
-            await catalogue_dungeon_action(message, locale, "dodge")
-            return
-        dungeon_spell_prefix = "جادو در دانجن " if locale == "fa" else "dungeon cast "
-        if phrase.casefold().startswith(dungeon_spell_prefix.casefold()):
-            await catalogue_dungeon_action(message, locale, "spell",
-                                           phrase[len(dungeon_spell_prefix):].strip().casefold().replace(" ", "_"))
-            return
-        boss_start_prefix = "شروع نبرد باس " if locale == "fa" else "start boss fight "
-        if phrase.casefold().startswith(boss_start_prefix.casefold()):
-            await start_catalogue_boss(message, locale, phrase[len(boss_start_prefix):].strip().casefold())
-            return
-        if phrase in {"ضربه به باس", "boss strike"}:
-            await catalogue_boss_action(message, locale, "strike")
-            return
-        if phrase in {"دفاع در برابر باس", "boss guard"}:
-            await catalogue_boss_action(message, locale, "guard")
-            return
-        if phrase in {"جا خالی از باس", "boss dodge"}:
-            await catalogue_boss_action(message, locale, "dodge")
-            return
-        boss_spell_prefix = "جادو روی باس " if locale == "fa" else "boss cast "
-        if phrase.casefold().startswith(boss_spell_prefix.casefold()):
-            await catalogue_boss_action(message, locale, "spell",
-                                        phrase[len(boss_spell_prefix):].strip().casefold().replace(" ", "_"))
-            return
-        minigame_prefix = "پاسخ مینی‌گیم " if locale == "fa" else "mini game answer "
-        if phrase.casefold().startswith(minigame_prefix.casefold()):
-            await minigame_answer(message, locale, phrase[len(minigame_prefix):].strip())
-            return
-        for fa_prefix, en_prefix, callback in (
-            ("مشخصات باس ", "inspect boss ", inspect_boss),
-            ("مشخصات سیاه‌چال ", "inspect dungeon ", inspect_dungeon),
-            ("مشخصات آیتم ", "inspect item ", inspect_item),
-        ):
-            selected_prefix = fa_prefix if locale == "fa" else en_prefix
-            if phrase.casefold().startswith(selected_prefix.casefold()):
-                await callback(message, locale, phrase[len(selected_prefix):].strip().casefold())
-                return
         if phrase.startswith("جادو ") or phrase.casefold().startswith("cast "):
             raw_spell = phrase[5:].strip()
             spell_key = raw_spell.casefold().replace(" ", "_")
