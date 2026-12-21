@@ -9,9 +9,6 @@ from razen.domain.operations import cooldown_seconds, valid_equipment
 from razen.repositories.operations import OperationsRepository
 
 
-logger = logging.getLogger(__name__)
-
-
 class OperationsService:
     def __init__(self, repository: OperationsRepository, admin_ids: set[int] | None = None,
                  bot=None, log_channel_id: int | None = None):
@@ -29,7 +26,7 @@ class OperationsService:
         try:
             await self.bot.send_message(self.log_channel_id, message)
         except Exception:
-            logger.exception("Could not deliver RAZEN audit notification")
+            logging.getLogger(__name__).exception("Could not deliver RAZEN audit notification")
 
     def is_admin(self, telegram_id: int) -> bool:
         return telegram_id in self.admin_ids
