@@ -50,6 +50,8 @@ class OperationsService:
             return "boss_defeated", boss, 0
         await self.repo.audit_action(telegram_id, "boss_attack", "damage",
                                      {"boss": boss_key, "damage": damage})
+        if player.get("squad"):
+            await self.repo.add_squad_reputation(player["squad"], max(1, damage // 10))
         if updated["status"] == "defeated":
             await self.repo.distribute_boss_rewards(updated["_id"], data["drop"])
         return "boss_defeated" if updated["status"] == "defeated" else "boss_hit", updated, damage
