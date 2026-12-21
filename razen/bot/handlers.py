@@ -765,7 +765,7 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
                     result = "admin_invalid_amount"
                 response = messages(locale).get(result, result)
                 if result == "gift_code_created":
-                    response += f"\\n{code.upper()} | TOKENS {tokens} | GOLD {gold} | USES {uses}"
+                    response += f"\n{code.upper()} | TOKENS {tokens} | GOLD {gold} | USES {uses}"
                 await message.answer(response)
             return
 
@@ -788,7 +788,7 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
                 lines = [messages(locale)["admin_items_title"]]
                 for item in found:
                     lines.append(f"{item['id']} | {item['name_fa']} | {item['rank']} | LV {item['level']}")
-                await message.answer("\\n".join(lines))
+                await message.answer("\n".join(lines))
             return
 
         admin_items_phrases = {"فهرست آیتم‌های مدیریت", "admin item list"}
@@ -799,7 +799,7 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             items = list_catalogue("item", 0, 15)
             lines = [messages(locale)["admin_items_title"]]
             lines.extend(f"{item['id']} | {item['name_fa']} | {item['rank']}" for item in items)
-            await message.answer("\\n".join(lines))
+            await message.answer("\n".join(lines))
             return
 
         grant_item_prefix = "دادن آیتم " if locale == "fa" else "grant item "
