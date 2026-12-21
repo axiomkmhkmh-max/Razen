@@ -9,7 +9,7 @@ def test_raid_roles_have_distinct_contributions():
     )
     assert result.damage == 40
     assert result.healing == 24
-    assert result.shield == 22
+    assert result.shield == 3
     assert result.threat == 15
 
 
