@@ -42,7 +42,7 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
         candidate for candidate in boss["skills"]
         if turn % max(1, int(candidate["cooldown"])) == 0
     ]
-    skill = eligible[(turn // max(1, len(eligible))) % len(eligible)] if eligible else {
+    skill = max(eligible, key=lambda candidate: int(candidate["cooldown"])) if eligible else {
         "id": "basic_attack", "kind": "damage", "power": int(boss["attack"]), "cooldown": 1
     }
 
