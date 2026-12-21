@@ -113,7 +113,7 @@ class DungeonRunService:
                 action=action, player_hp=int(run["player_hp"]),
                 player_mana=int(run["player_mana"]), enemy_hp=stage_hp,
                 strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
-                spell=spell, enemy_attack=int(run["dungeon"]["hazard_damage"]),
+                spell=spell, enemy_attack=int(stage_profile["enemy_attack"]),
                 enemy_style=stage_profile["enemy_style"], turn_number=turn, gear_effects=effects,
                 critical=stats.get("critical", 0), speed=stats.get("speed", 0),
                 magic_power=stats.get("magic_power", 0), evasion=stats.get("evasion", 0),
