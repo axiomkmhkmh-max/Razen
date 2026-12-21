@@ -69,10 +69,12 @@ class DungeonRunService:
         if run is None or player is None:
             return "no_run", None
         spell = SPELLS.get(spell_key) if spell_key else None
-        if action == "spell":
-            if spell is None or spell["affinity"] != (player.get("grimoire") or {}).get("affinity") \
-                    or spell["level"] > int(player.get("level", 1)):
-                return "unknown_spell", run
+        if action == "spell" and (
+            spell is None
+            or spell["affinity"] != (player.get("grimoire") or {}).get("affinity")
+            or spell["level"] > int(player.get("level", 1))
+        ):
+            return "unknown_spell", run
         stats = dict(player.get("stats", {}))
         for stat, bonus in equipment_bonuses(player.get("equipment", {}), EQUIPMENT).items():
             stats[stat] = stats.get(stat, 0) + bonus
