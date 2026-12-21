@@ -133,5 +133,7 @@ MESSAGES = {
     "player_banned": "دسترسی این حساب به بازی موقتاً مسدود شده است.",
     "admin_updated": "عملیات مدیریتی با موفقیت انجام شد.",
     "admin_invalid_amount": "شناسه یا مقدار واردشده معتبر نیست.",
+    "equipment_title": "تجهیزات فعال شخصیت:",
+    "equipment_empty": "هنوز هیچ تجهیزاتی فعال نکرده‌ای.",
     "admin_status": "مرکز مدیریت RAZEN\\nبازیکنان: {players}\\nباس‌های فعال: {bosses}\\nرویدادهای فعال: {events}\\nگزارش‌های ثبت‌شده: {audits}",
 }
