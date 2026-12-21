@@ -40,9 +40,10 @@ class GameplayRepository:
         if battle is None:
             await self.battles.delete_one({"telegram_id": telegram_id})
         else:
+            payload = {key: value for key, value in battle.items() if key != "_id"}
             await self.battles.update_one(
                 {"telegram_id": telegram_id},
-                {"$set": {**battle, "telegram_id": telegram_id, "updated_at": datetime.now(UTC)}},
+                {"$set": {**payload, "telegram_id": telegram_id, "updated_at": datetime.now(UTC)}},
                 upsert=True,
             )
 
