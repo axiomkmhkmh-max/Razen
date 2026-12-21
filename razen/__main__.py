@@ -12,12 +12,12 @@ from razen.repositories.gameplay import GameplayRepository
 from razen.repositories.operations import OperationsRepository
 from razen.repositories.players import PlayerRepository
 from razen.repositories.world_economy import WorldEconomyRepository
-from razen.services.gameplay import GameplayService
-from razen.services.grimoires import GrimoireService
-from razen.services.operations import OperationsService
-from razen.services.minigames import MiniGameService
 from razen.services.boss_fights import BossFightService
 from razen.services.dungeon_runs import DungeonRunService
+from razen.services.gameplay import GameplayService
+from razen.services.grimoires import GrimoireService
+from razen.services.minigames import MiniGameService
+from razen.services.operations import OperationsService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
 
