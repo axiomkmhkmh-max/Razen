@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from razen.data.endgame import EQUIPMENT, WORLD_BOSSES, WORLD_EVENTS
+from razen.data.endgame import EQUIPMENT, WORLD_BOSSES, WORLD_EVENTS\nfrom razen.data.content_catalog import item_by_id
 from razen.domain.operations import cooldown_seconds, valid_equipment
 from razen.repositories.operations import OperationsRepository
 
@@ -74,12 +74,20 @@ class OperationsService:
     async def forge(self, telegram_id: int, item_key: str) -> str:
         player = await self.repo.players.find_one({"telegram_id": telegram_id})
         item = EQUIPMENT.get(item_key)
+        generated_item = item_by_id(item_key) if item is None else None
         if player is None:
             return "no_character"
-        if item is None:
+        if item is None and generated_item is None:
             return "unknown_equipment"
         if not await self._allowed(telegram_id, "forge"):
             return "cooldown"
+        if generated_item is not None:
+            if not await self.repo.forge_catalogue_item(
+                telegram_id, item_key, generated_item["craft_cost"]
+            ):
+                return "materials_low"
+            await self.repo.audit_action(telegram_id, "forge", "success", {"item": item_key})
+            return "forged"
         inventory_doc = await self.repo.inventory.find_one({"telegram_id": telegram_id}) or {}
         inventory = inventory_doc.get("items", {})
         if not valid_equipment(item, inventory):
@@ -98,7 +106,7 @@ class OperationsService:
         return "forged"
 
     async def equip(self, telegram_id: int, item_key: str) -> str:
-        item = EQUIPMENT.get(item_key)
+        item = EQUIPMENT.get(item_key) or item_by_id(item_key)
         if item is None:
             return "unknown_equipment"
         if not await self.repo.equip_item(telegram_id, item_key, item["slot"]):
