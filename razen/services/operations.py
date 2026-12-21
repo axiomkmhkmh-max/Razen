@@ -174,12 +174,20 @@ class OperationsService:
         if self.bot is None or not text.strip() or len(text) > 3000:
             return "admin_invalid_amount"
         ids = await self.repo.player_ids()
-        semaphore = asyncio.Semaphore(20)
+        semaphore = asyncio.Semaphore(10)
+        send_lock = asyncio.Lock()
+        loop = asyncio.get_running_loop()
+        next_send = [loop.time()]
         sent = 0
 
         async def deliver(player_id: int) -> None:
             nonlocal sent
             async with semaphore:
+                async with send_lock:
+                    delay = next_send[0] - loop.time()
+                    if delay > 0:
+                        await asyncio.sleep(delay)
+                    next_send[0] = loop.time() + 0.05
                 try:
                     await self.bot.send_message(player_id, text.strip())
                     sent += 1
