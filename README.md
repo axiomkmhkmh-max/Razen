@@ -95,3 +95,8 @@ Python 3.11+ and MongoDB are required.
 6. Lint: `ruff check .`.
 
 Never commit secrets or production player data.
+
+
+## Optional audit channel
+
+Set `LOG_CHANNEL_ID` to a Telegram channel or group ID and add the bot with permission to post messages. Admin actions, moderation changes and anti-abuse cooldown events are then mirrored to that channel. Database audit records remain the persistent source of truth.
