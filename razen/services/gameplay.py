@@ -1,8 +1,9 @@
-"""Application services for the first five connected gameplay systems."""
+"""Application services for progression, combat, shared world and squads."""
 
 import re
 
-from razen.data.spells import SPELLS\nfrom razen.data.enemies import ENEMIES
+from razen.data.enemies import ENEMIES
+from razen.data.spells import SPELLS
 from razen.domain.combat import resolve_turn
 from razen.repositories.gameplay import GameplayRepository
 
@@ -28,11 +29,8 @@ class GameplayService:
             return None, []
         affinity = (player.get("grimoire") or {}).get("affinity")
         level = int(player.get("level", 1))
-        spells = [
-            (key, spell)
-            for key, spell in SPELLS.items()
-            if spell["affinity"] == affinity and spell["level"] <= level
-        ]
+        spells = [(key, spell) for key, spell in SPELLS.items()
+                  if spell["affinity"] == affinity and spell["level"] <= level]
         return player, spells
 
     async def start_battle(self, telegram_id: int) -> tuple[bool, dict | None]:
@@ -42,13 +40,23 @@ class GameplayService:
         existing = await self.repo.get_battle(telegram_id)
         if existing:
             return False, existing
+        level = int(player.get("level", 1))
+        enemy_key = "ancient_guardian" if level >= 8 else "forest_beast" if level >= 4 else "rogue_mage"
+        enemy = ENEMIES[enemy_key]
+        locale = player.get("locale", "fa")
         stats = player.get("stats", {})
         battle = {
-            "enemy": "rogue_mage",
-            "enemy_hp": 90 + player.get("level", 1) * 8,
+            "enemy": enemy_key,
+            "enemy_name": enemy["fa"] if locale == "fa" else enemy["en"],
+            "enemy_attack": enemy["attack"],
+            "enemy_xp": enemy["xp"],
+            "enemy_gold": enemy["gold"],
+            "enemy_hp": enemy["hp"] + max(0, level - enemy["min_level"]) * 14,
             "player_hp": stats.get("hp", 100),
             "player_mana": stats.get("mana", 100),
             "turn": 0,
+            "enemy_status": None,
+            "enemy_status_turns": 0,
         }
         await self.repo.save_battle(telegram_id, battle)
         return True, battle
@@ -76,12 +84,17 @@ class GameplayService:
             strength=stats.get("strength", 10),
             defense=stats.get("defense", 10),
             spell=spell,
+            enemy_attack=battle.get("enemy_attack", 12),
+            enemy_status=battle.get("enemy_status"),
+            enemy_status_turns=battle.get("enemy_status_turns", 0),
         )
         battle.update({
             "player_hp": result.player_hp,
             "player_mana": result.player_mana,
             "enemy_hp": result.enemy_hp,
-            "turn": battle.get("turn", 0) + 1,\n            "enemy_status": result.enemy_status,\n            "enemy_status_turns": result.enemy_status_turns,
+            "turn": battle.get("turn", 0) + 1,
+            "enemy_status": result.enemy_status,
+            "enemy_status_turns": result.enemy_status_turns,
         })
         if result.player_hp <= 0:
             await self.repo.save_battle(telegram_id, None)
@@ -89,6 +102,10 @@ class GameplayService:
         if result.enemy_hp <= 0:
             await self.repo.save_battle(telegram_id, None)
             await self.repo.add_experience(telegram_id, int(battle.get("enemy_xp", 45)))
+            await self.repo.players.update_one(
+                {"telegram_id": telegram_id},
+                {"$inc": {"gold": int(battle.get("enemy_gold", 12))}},
+            )
             return "victory", battle
         await self.repo.save_battle(telegram_id, battle)
         return result.message_key, battle
