@@ -28,6 +28,9 @@ async def test_coop_raid_persistence_and_role_round():
         status, raid = await service.create(101, "boss_0001")
         assert status == "created"
         raid_id = str(raid["_id"])
+        await database["coop_raids"].update_one(
+            {"_id": raid["_id"]}, {"$set": {"boss_hp": 1}}
+        )
         status, joined = await service.join(raid_id, 102, "healer")
         assert status == "joined"
         assert len(joined["members"]) == 2
@@ -36,7 +39,14 @@ async def test_coop_raid_persistence_and_role_round():
         status, resolved = await service.act(raid_id, 102, "heal")
         assert status == "round_resolved"
         assert resolved["round"] == 1
-        assert resolved["boss_hp"] < raid["boss_hp"]
+        assert resolved["status"] == "cleared"
+        assert resolved["boss_hp"] == 0
+        rewarded = await database["players"].find_one({"telegram_id": 101})
+        assert rewarded["gold"] == raid["boss"]["reward_gold"]
+        assert rewarded["experience"] == raid["boss"]["reward_xp"]
+        await service.status(raid_id, 101)
+        after_retry = await database["players"].find_one({"telegram_id": 101})
+        assert after_retry["gold"] == rewarded["gold"]
     finally:
         await client.drop_database(database.name)
         await client.close()
