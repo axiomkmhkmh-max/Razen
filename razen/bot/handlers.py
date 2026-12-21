@@ -321,7 +321,8 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             key = "boss_fight_turn"
         await message.answer(messages(locale)[key].format(
             boss_hp=fight["boss_hp"], player_hp=fight["player_hp"],
-            mana=fight["player_mana"], skill=fight.get("last_boss_skill", "—")))
+            mana=fight["player_mana"], skill=fight.get("last_boss_skill", "—"),
+            drop=fight["boss"]["drop_item"]))
 
     async def daily_minigame(message: Message, locale: str) -> None:
         status, session = await mini_games.start_daily(message.from_user.id)
