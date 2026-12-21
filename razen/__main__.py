@@ -35,8 +35,8 @@ async def main() -> None:
     await operations_repository.ensure_indexes()
 
     gameplay = GameplayService(gameplay_repository)
-    world = WorldEconomyService(world_repository, gameplay)
     operations = OperationsService(operations_repository, settings.admin_id_set)
+    world = WorldEconomyService(world_repository, gameplay, operations)
     bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher()
     register_text_handlers(
