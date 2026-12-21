@@ -267,6 +267,9 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             return
         if status in {"defeated", "lost"}:
             key = "boss_fight_victory" if status == "defeated" else "boss_fight_lost"
+        elif status == "low_mana":
+            await message.answer(messages(locale)["low_mana"])
+            return
         else:
             key = "boss_fight_turn"
         await message.answer(messages(locale)[key].format(
