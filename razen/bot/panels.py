@@ -207,7 +207,7 @@ def setup_panels(dispatcher: Dispatcher, bot: Bot, players, locale_for) -> None:
 
     @router.callback_query(F.data.startswith(PREFIX) | F.data.startswith(REG_PREFIX))
     async def pressed(callback: CallbackQuery, event_update: Update) -> None:
-        message = callback.message;
+        message = callback.message
         if not isinstance(message, Message):
             await callback.answer()
             return
@@ -243,7 +243,7 @@ def setup_panels(dispatcher: Dispatcher, bot: Bot, players, locale_for) -> None:
                                      reply_markup=registration_keyboard(data.get("step","awaiting_region"), locale))
             else:
                 key = {"invalid_region":"registration_region_invalid","invalid_style":"registration_style_invalid",
-                       "confirm_required":"registration_confirm_required","taken":"name_taken"}.get(status,"registration_missing")
+                       "confirm_required":"registration_confirm_required","invalid_name":"name_invalid","taken":"name_taken"}.get(status,"registration_missing")
                 await message.answer(catalog[key])
             return
         button = BUTTONS.get(callback.data.removeprefix(PREFIX))
