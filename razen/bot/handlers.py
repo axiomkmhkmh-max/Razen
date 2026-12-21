@@ -171,12 +171,18 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             return
 
         phrase = message.text.strip()
-        if phrase.startswith("جادو "):
-            spell_key = phrase[5:].strip().casefold().replace(" ", "_")
-            await battle_action(message, locale, "spell", spell_key)
-            return
-        if phrase.casefold().startswith("cast "):
-            await battle_action(message, locale, "spell", phrase[5:].strip().casefold().replace(" ", "_"))
+        if phrase.startswith("جادو ") or phrase.casefold().startswith("cast "):
+            raw_spell = phrase[5:].strip()
+            spell_key = raw_spell.casefold().replace(" ", "_")
+            status, battle = await game.battle_action(message.from_user.id, "spell", spell_key)
+            if status == "no_battle":
+                await message.answer(messages(locale)["no_battle"])
+            elif status == "unknown_spell":
+                await message.answer(messages(locale)["unknown_spell"])
+            else:
+                await message.answer(messages(locale)[f"battle_{status}"].format(
+                    hp=battle["player_hp"], enemy_hp=battle["enemy_hp"],
+                    mana=battle["player_mana"]))
             return
         if phrase.startswith("ساخت جوخه "):
             created = await game.create_squad(message.from_user.id, phrase[len("ساخت جوخه "):])
