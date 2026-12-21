@@ -175,3 +175,6 @@ class DungeonRunService:
                     upsert=True,
                 )
         return status, updated
+
+    async def status(self, telegram_id: int) -> dict | None:
+        return await self.runs.find_one({"telegram_id": telegram_id, "status": "active"})
