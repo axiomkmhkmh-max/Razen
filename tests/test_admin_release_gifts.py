@@ -107,6 +107,8 @@ async def test_release_announcement_runs_only_when_version_changes():
     assert (await service.announce_release("2.0.0")).startswith("broadcast:")
     assert len(bot.messages) == 2
     assert all("/start" in message for _, message in bot.messages)
+    assert "\\n" not in bot.messages[0][1]
+    assert "\n" in bot.messages[0][1]
     assert await service.announce_release("2.0.0") == "release_unchanged"
     assert len(bot.messages) == 2
 
