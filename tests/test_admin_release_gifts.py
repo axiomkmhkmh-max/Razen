@@ -37,6 +37,9 @@ class AdminRepository:
         self.gift["claimed_by"].append(telegram_id)
         return self.gift.copy()
 
+    async def player_ids(self):
+        return [10, 11]
+
     async def claim_release_version(self, version):
         if self.version == version:
             return False
