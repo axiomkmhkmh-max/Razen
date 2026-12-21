@@ -8,12 +8,12 @@ from razen.data.content_catalog import boss_by_id, dungeon_by_id, item_by_id
 from razen.data.world_economy import ITEM_NAMES, REGIONS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
-from razen.services.gameplay import GameplayService
-from razen.services.grimoires import GrimoireService
-from razen.services.operations import OperationsService
-from razen.services.minigames import MiniGameService
 from razen.services.boss_fights import BossFightService
 from razen.services.dungeon_runs import DungeonRunService
+from razen.services.gameplay import GameplayService
+from razen.services.grimoires import GrimoireService
+from razen.services.minigames import MiniGameService
+from razen.services.operations import OperationsService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
 
