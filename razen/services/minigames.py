@@ -21,7 +21,7 @@ class MiniGameService:
         today = date.today().isoformat()
         challenge = daily_challenge(telegram_id, date.today())
         now = datetime.now(UTC)
-        expires = datetime.combine(date.today() + timedelta(days=1), datetime.min.time(), UTC)
+        expires = datetime.combine(today_date + timedelta(days=1), datetime.min.time(), UTC)
         await self.sessions.update_one(
             {"telegram_id": telegram_id, "day": today},
             {"$setOnInsert": {
