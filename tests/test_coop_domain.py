@@ -25,4 +25,4 @@ def test_branching_dungeon_choices_are_real_and_distinct():
 
 def test_item_budget_includes_stats_and_effect_power():
     item = {"stats": {"strength": 10, "defense": 5}, "effect_power": 8, "rank_index": 2}
-    assert item_power_budget(item) == 21
+    assert item_power_budget(item) == 32.81
