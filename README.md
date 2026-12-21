@@ -29,6 +29,7 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 - Equipment forging and equipping, with conditional material consumption.
 - Player and squad leaderboards for competitive progression.
 - Atomic action cooldown records and append-only audit events for anti-abuse visibility.
+- Optional Telegram audit-channel notifications for admin actions, cooldowns and moderation.
 - Admin world-status metrics for players, bosses, events and audit volume.
 - Automated tests for phrase routing, grimoire rules, progression and combat.
 - GitHub Actions CI using Ruff and pytest.
@@ -94,3 +95,8 @@ Python 3.11+ and MongoDB are required.
 6. Lint: `ruff check .`.
 
 Never commit secrets or production player data.
+
+
+## Optional audit channel
+
+Set `LOG_CHANNEL_ID` to a Telegram channel or group ID and add the bot with permission to post messages. Admin actions, moderation changes and anti-abuse cooldown events are then mirrored to that channel. Database audit records remain the persistent source of truth.

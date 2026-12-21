@@ -50,6 +50,21 @@ class WorldEconomyRepository:
         result = await self.inventory.update_one(query, {"$inc": updates})
         return result.modified_count == 1
 
+    async def craft_items(self, telegram_id: int, costs: dict[str, int],
+                          outputs: dict[str, int]) -> bool:
+        query = {"telegram_id": telegram_id}
+        increments = {}
+        for key, amount in costs.items():
+            query[f"items.{key}"] = {"$gte": int(amount)}
+            increments[f"items.{key}"] = -int(amount)
+        for key, amount in outputs.items():
+            increments[f"items.{key}"] = increments.get(f"items.{key}", 0) + int(amount)
+        result = await self.inventory.update_one(
+            query,
+            {"$setOnInsert": {"created_at": datetime.now(UTC)}, "$inc": increments},
+        )
+        return result.modified_count == 1
+
     async def credit_gold(self, telegram_id: int, amount: int) -> None:
         await self.initialize_wallet(telegram_id)
         await self.players.update_one(
@@ -91,10 +106,14 @@ class WorldEconomyRepository:
                              price: int) -> str | None:
         if not await self.consume_items(seller_id, {item: quantity}):
             return None
-        result = await self.market.insert_one({
-            "seller_id": seller_id, "item": item, "quantity": quantity,
-            "price": price, "status": "active", "created_at": datetime.now(UTC),
-        })
+        try:
+            result = await self.market.insert_one({
+                "seller_id": seller_id, "item": item, "quantity": quantity,
+                "price": price, "status": "active", "created_at": datetime.now(UTC),
+            })
+        except Exception:
+            await self.add_items(seller_id, {item: quantity})
+            raise
         return str(result.inserted_id)
 
     async def buy_listing(self, buyer_id: int, listing_id: str) -> bool:
@@ -103,22 +122,69 @@ class WorldEconomyRepository:
         except (InvalidId, TypeError):
             return False
         listing = await self.market.find_one_and_update(
-            {"_id": object_id, "status": "active", "seller_id": {"$ne": buyer_id}},
+            {
+                "_id": object_id,
+                "$or": [
+                    {"status": "active", "seller_id": {"$ne": buyer_id}},
+                    {"status": "processing", "buyer_id": buyer_id},
+                ],
+            },
             {"$set": {"status": "processing", "buyer_id": buyer_id}},
             return_document=ReturnDocument.AFTER,
         )
         if listing is None:
             return False
-        if not await self.spend_gold(buyer_id, int(listing["price"])):
-            await self.market.update_one(
-                {"_id": object_id, "status": "processing"},
-                {"$set": {"status": "active"}, "$unset": {"buyer_id": ""}},
-            )
-            return False
-        await self.credit_gold(int(listing["seller_id"]), int(listing["price"]))
-        await self.add_items(buyer_id, {listing["item"]: int(listing["quantity"])})
+        await self.initialize_wallet(buyer_id)
+        token = str(object_id)
+        price = int(listing["price"])
+        paid = await self.players.update_one(
+            {
+                "telegram_id": buyer_id,
+                "gold": {"$gte": price},
+                f"market_purchases.{token}.paid": {"$ne": True},
+            },
+            {
+                "$inc": {"gold": -price},
+                "$set": {f"market_purchases.{token}.paid": True},
+            },
+        )
+        if paid.matched_count != 1:
+            buyer = await self.players.find_one({"telegram_id": buyer_id}) or {}
+            already_paid = buyer.get("market_purchases", {}).get(token, {}).get("paid") is True
+            if not already_paid:
+                await self.market.update_one(
+                    {"_id": object_id, "status": "processing", "buyer_id": buyer_id},
+                    {"$set": {"status": "active"}, "$unset": {"buyer_id": ""}},
+                )
+                return False
+        await self.players.update_one(
+            {
+                "telegram_id": int(listing["seller_id"]),
+                f"market_sales.{token}.credited": {"$ne": True},
+            },
+            {
+                "$inc": {"gold": price},
+                "$set": {f"market_sales.{token}.credited": True},
+            },
+        )
+        await self.inventory.update_one(
+            {"telegram_id": buyer_id},
+            {"$setOnInsert": {"created_at": datetime.now(UTC)}},
+            upsert=True,
+        )
+        await self.inventory.update_one(
+            {
+                "telegram_id": buyer_id,
+                f"market_purchases.{token}.item_received": {"$ne": True},
+            },
+            {
+                "$inc": {f"items.{listing['item']}": int(listing["quantity"])},
+                "$set": {f"market_purchases.{token}.item_received": True},
+            },
+        )
         await self.market.update_one(
-            {"_id": object_id, "status": "processing"}, {"$set": {"status": "sold"}}
+            {"_id": object_id, "status": "processing", "buyer_id": buyer_id},
+            {"$set": {"status": "sold", "sold_at": datetime.now(UTC)}},
         )
         return True
 

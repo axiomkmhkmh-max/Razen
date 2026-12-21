@@ -28,6 +28,11 @@ MESSAGES = {
         "رتبه‌بندی / رتبه‌بندی جوخه‌ها — رقابت\n"
         "رویداد جهانی — رویدادهای زمان‌دار\n"
         "فعال‌سازی رویداد mana_surge / وضعیت مدیریت — مدیران\n"
+        "مینی‌گیم روزانه — چالش روزانه و جایزه\n"
+        "پاسخ مینی‌گیم عدد — ارسال پاسخ چالش\n"
+        "فهرست باس‌ها 2 / فهرست دانجن‌ها 2 / فهرست آیتم‌ها 2 — مرور صفحات محتوا\n"
+        "مشخصات باس boss_0001 / مشخصات سیاه‌چال dungeon_0001 / مشخصات آیتم item_0001\n"
+        "شروع نبرد باس boss_0001 / ضربه به باس / دفاع در برابر باس / جا خالی از باس / جادو روی باس fire_bolt\n"
         "راهنما — نمایش این پیام"
     ),
     "name_invalid": "نام باید بین ۲ تا ۲۴ نویسه باشد. نام دیگری بفرست.",
@@ -93,5 +98,42 @@ MESSAGES = {
     "squad_rank_empty": "هنوز جوخه‌ای برای رتبه‌بندی وجود ندارد.",
     "squad_rank_title": "رتبه‌بندی جوخه‌های شوالیه جادو",
     "battle_conflict": "حرکت هم‌زمان دیگری ثبت شد؛ وضعیت نبرد را دوباره بررسی کن.",
+    "minigame_prompt": "چالش روزانه RAZEN\\nالگو یا مسئله زیر را حل کن و پاسخ عددی را بفرست: پاسخ مینی‌گیم عدد\\n{prompt}",
+    "minigame_no_game": "ابتدا «مینی‌گیم روزانه» را اجرا کن.",
+    "minigame_wrong": "پاسخ درست نیست؛ دوباره تلاش کن.",
+    "minigame_completed": "جایزه امروزت را قبلاً دریافت کرده‌ای.",
+    "minigame_reward": "درست بود! پاداش روزانه: {xp} تجربه و {gold} طلا.",
+    "boss_fight_started": "نبرد با {boss} آغاز شد!\\nجان باس: {hp} | جان تو: {player_hp}",
+    "boss_fight_exists": "نبرد فعالی با {boss} داری. جان باس: {hp}",
+    "boss_fight_turn": "نوبت انجام شد.\\nجان باس: {boss_hp} | جان تو: {player_hp} | مانا: {mana}\\nمهارت باس: {skill}",
+    "boss_fight_victory": "پیروزی! باس شکست خورد.\\nجان باس: {boss_hp} | جان تو: {player_hp} | مانا: {mana}\\nآیتم دریافت‌شده: {drop}",
+    "boss_fight_lost": "این نبرد را باختی.\\nجان باس: {boss_hp} | جان تو: {player_hp}",
+    "no_fight": "نبرد باس فعالی نداری.",
+    "low_mana": "مانای کافی نداری.",
+    "unknown_boss": "این باس در کاتالوگ وجود ندارد.",
+    "dungeon_run_started": "ورود به {dungeon} ثبت شد.\\nمراحل: {stages} | جان: {hp} | انرژی مصرف‌شده: {energy}",
+    "dungeon_run_exists": "در حال حاضر دانجن {dungeon} را در مرحله {stage}/{stages} پیش می‌بری.",
+    "dungeon_run_turn": "پیشروی دانجن {dungeon}\\nمرحله: {stage}/{stages} | جان مرحله: {stage_hp}\\nمکانیک مرحله: {mechanic}\\nجان باس نهایی: {boss_hp} | جان تو: {hp} | مانا: {mana}",
+    "dungeon_run_cleared": "دانجن {dungeon} کامل شد!\\nپاداش: {xp} تجربه، {gold} طلا و {material}.",
+    "dungeon_run_lost": "در دانجن {dungeon} شکست خوردی. مرحله: {stage}/{stages}.",
+    "no_run": "دانجن فعالی نداری.",
+    "run_exists": "از قبل یک دانجن فعال داری.",
+    "catalogue_kind_boss": "باس‌ها",
+    "catalogue_kind_dungeon": "دانجن‌ها",
+    "catalogue_kind_item": "آیتم‌ها",
+    "catalogue_page_invalid": "شماره صفحه معتبر نیست. بازه صفحات: ۱ تا {pages}.",
+    "catalogue_list_header": "فهرست {kind} | صفحه {page}/{pages} | تعداد کل: {total}",
+    "catalogue_list_boss": "{id} — {name} | سطح {level} | HP {hp} | ATK {attack}",
+    "catalogue_list_dungeon": "{id} — {name} | سطح {level} | مراحل {stages} | {kind}",
+    "catalogue_list_item": "{id} — {name} | {rank} | {slot} | {family} | اثر: {effect}",
+    "catalogue_missing": "شناسه‌ای با این مشخصات پیدا نشد.",
+    "catalogue_boss": "باس: {name}\\nسطح: {level} | HP: {hp} | ATK: {attack} | DEF: {defense}\\nسبک هوش مصنوعی: {style}\\nتوانایی‌ها:",
+    "catalogue_dungeon": "سیاه‌چال: {name}\\nسطح ورود: {level} | مراحل: {stages} | نوع: {kind}\\nآسیب محیطی: {hazard}\\nپاداش: {xp} XP / {gold} Gold\\nباس نهایی: {boss}\\nمکانیک‌ها: {mechanics}",
+    "catalogue_item": "آیتم: {item}\\nرده: {rank} | جایگاه: {slot} | خانواده: {family}\\nویژگی: {stat} +{value}\\nاثر ویژه: {effect} ({power})\\nهزینه ساخت: {cost}\\nارزش فروش: {sell} طلا.",
+    "player_banned": "دسترسی این حساب به بازی موقتاً مسدود شده است.",
+    "admin_updated": "عملیات مدیریتی با موفقیت انجام شد.",
+    "admin_invalid_amount": "شناسه یا مقدار واردشده معتبر نیست.",
+    "equipment_title": "تجهیزات فعال شخصیت:",
+    "equipment_empty": "هنوز هیچ تجهیزاتی فعال نکرده‌ای.",
     "admin_status": "مرکز مدیریت RAZEN\\nبازیکنان: {players}\\nباس‌های فعال: {bosses}\\nرویدادهای فعال: {events}\\nگزارش‌های ثبت‌شده: {audits}",
 }

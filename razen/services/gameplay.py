@@ -6,7 +6,7 @@ from razen.data.endgame import EQUIPMENT
 from razen.data.enemies import ENEMIES
 from razen.data.spells import SPELLS
 from razen.domain.combat import resolve_turn
-from razen.domain.operations import equipment_bonuses
+from razen.domain.operations import equipment_bonuses, equipped_item_effects
 from razen.repositories.gameplay import GameplayRepository
 
 REGIONS = {
@@ -17,10 +17,15 @@ REGIONS = {
 
 
 class GameplayService:
-    def __init__(self, repository: GameplayRepository):
+    def __init__(self, repository: GameplayRepository, operations=None):
         self.repo = repository
+        self.operations = operations
 
     async def train(self, telegram_id: int) -> tuple[dict | None, int]:
+        if await self.repo.players.find_one({"telegram_id": telegram_id}, {"_id": 1}) is None:
+            return None, 25
+        if self.operations is not None and not await self.operations.claim_action(telegram_id, "train"):
+            return None, -1
         player = await self.repo.add_experience(telegram_id, 25)
         return player, 25
 
@@ -96,6 +101,10 @@ class GameplayService:
             enemy_status_turns=battle.get("enemy_status_turns", 0),
             enemy_style=battle.get("enemy_style", "balanced"),
             turn_number=int(battle.get("turn", 0)) + 1,
+            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),
+            critical=stats.get("critical", 0), speed=stats.get("speed", 0),
+            magic_power=stats.get("magic_power", 0), evasion=stats.get("evasion", 0),
+            accuracy=stats.get("accuracy", 0), max_hp=stats.get("hp", 100),
         )
         battle.update({
             "player_hp": result.player_hp,

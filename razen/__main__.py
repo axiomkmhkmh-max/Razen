@@ -12,8 +12,11 @@ from razen.repositories.gameplay import GameplayRepository
 from razen.repositories.operations import OperationsRepository
 from razen.repositories.players import PlayerRepository
 from razen.repositories.world_economy import WorldEconomyRepository
+from razen.services.boss_fights import BossFightService
+from razen.services.dungeon_runs import DungeonRunService
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
+from razen.services.minigames import MiniGameService
 from razen.services.operations import OperationsService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
@@ -23,6 +26,7 @@ async def main() -> None:
     settings = get_settings()
     logging.basicConfig(level=settings.log_level.upper())
 
+    bot = Bot(token=settings.bot_token)
     client = AsyncMongoClient(settings.mongodb_uri)
     database = client[settings.mongodb_database]
     players = PlayerRepository(database)
@@ -33,14 +37,23 @@ async def main() -> None:
     await gameplay_repository.ensure_indexes()
     await world_repository.ensure_indexes()
     await operations_repository.ensure_indexes()
+    mini_games = MiniGameService(database)
+    await mini_games.ensure_indexes()
+    boss_fights = BossFightService(database)
+    await boss_fights.ensure_indexes()
+    dungeon_runs = DungeonRunService(database)
+    await dungeon_runs.ensure_indexes()
 
-    gameplay = GameplayService(gameplay_repository)
-    operations = OperationsService(operations_repository, settings.admin_id_set)
+    operations = OperationsService(
+        operations_repository, settings.admin_id_set,
+        bot=bot, log_channel_id=settings.log_channel_id_value,
+    )
+    gameplay = GameplayService(gameplay_repository, operations)
     world = WorldEconomyService(world_repository, gameplay, operations)
-    bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher()
     register_text_handlers(
-        dispatcher, PlayerService(players), GrimoireService(players), gameplay, world, operations
+        dispatcher, PlayerService(players), GrimoireService(players), gameplay,
+        world, operations, mini_games, boss_fights, dungeon_runs
     )
 
     try:

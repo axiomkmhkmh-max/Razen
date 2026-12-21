@@ -1,16 +1,32 @@
 """Application services for seven advanced RAZEN systems."""
 
+import logging
 from datetime import UTC, datetime, timedelta
 
+from razen.data.content_catalog import MATERIALS, item_by_id
 from razen.data.endgame import EQUIPMENT, WORLD_BOSSES, WORLD_EVENTS
 from razen.domain.operations import cooldown_seconds, valid_equipment
 from razen.repositories.operations import OperationsRepository
 
 
 class OperationsService:
-    def __init__(self, repository: OperationsRepository, admin_ids: set[int] | None = None):
+    def __init__(self, repository: OperationsRepository, admin_ids: set[int] | None = None,
+                 bot=None, log_channel_id: int | None = None):
         self.repo = repository
         self.admin_ids = admin_ids or set()
+        self.bot = bot
+        self.log_channel_id = log_channel_id
+
+    async def _notify(self, action: str, outcome: str, details: str = "") -> None:
+        if self.bot is None or self.log_channel_id is None:
+            return
+        message = f"RAZEN AUDIT | {action} | {outcome}"
+        if details:
+            message += f"\n{details}"
+        try:
+            await self.bot.send_message(self.log_channel_id, message)
+        except Exception:
+            logging.getLogger(__name__).exception("Could not deliver RAZEN audit notification")
 
     def is_admin(self, telegram_id: int) -> bool:
         return telegram_id in self.admin_ids
@@ -19,9 +35,13 @@ class OperationsService:
         allowed = await self.repo.claim_cooldown(
             telegram_id, action, datetime.now(UTC), cooldown_seconds(action)
         )
-        await self.repo.audit_action(telegram_id, action,
-                                     "allowed" if allowed else "rate_limited")
+        outcome = "allowed" if allowed else "rate_limited"
+        await self.repo.audit_action(telegram_id, action, outcome)
+        await self._notify(action, outcome, f"player={telegram_id}")
         return allowed
+
+    async def claim_action(self, telegram_id: int, action: str) -> bool:
+        return await self._allowed(telegram_id, action)
 
     async def boss_status(self, boss_key: str = "demon_king") -> tuple[str, dict | None]:
         data = WORLD_BOSSES.get(boss_key)
@@ -47,6 +67,10 @@ class OperationsService:
         damage = max(8, int(player.get("stats", {}).get("strength", 10)) * 2)
         updated = await self.repo.damage_boss(boss["_id"], telegram_id, damage)
         if updated is None:
+            current = await self.repo.bosses.find_one({"_id": boss["_id"]})
+            if current and current.get("status") == "defeated":
+                await self.repo.distribute_boss_rewards(current["_id"], data["drop"])
+                return "boss_defeated", current, 0
             return "boss_defeated", boss, 0
         await self.repo.audit_action(telegram_id, "boss_attack", "damage",
                                      {"boss": boss_key, "damage": damage})
@@ -69,17 +93,26 @@ class OperationsService:
         await self.repo.start_event(event_key, data, expires)
         await self.repo.audit_action(telegram_id, "start_event", "success",
                                      {"event": event_key})
+        await self._notify("start_event", "success", f"admin={telegram_id} event={event_key}")
         return True
 
     async def forge(self, telegram_id: int, item_key: str) -> str:
         player = await self.repo.players.find_one({"telegram_id": telegram_id})
         item = EQUIPMENT.get(item_key)
+        generated_item = item_by_id(item_key) if item is None else None
         if player is None:
             return "no_character"
-        if item is None:
+        if item is None and generated_item is None:
             return "unknown_equipment"
         if not await self._allowed(telegram_id, "forge"):
             return "cooldown"
+        if generated_item is not None:
+            if not await self.repo.forge_catalogue_item(
+                telegram_id, item_key, generated_item["craft_cost"]
+            ):
+                return "materials_low"
+            await self.repo.audit_action(telegram_id, "forge", "success", {"item": item_key})
+            return "forged"
         inventory_doc = await self.repo.inventory.find_one({"telegram_id": telegram_id}) or {}
         inventory = inventory_doc.get("items", {})
         if not valid_equipment(item, inventory):
@@ -88,17 +121,15 @@ class OperationsService:
         query.update({f"items.{key}": {"$gte": amount}
                       for key, amount in item["cost"].items()})
         increments = {f"items.{key}": -amount for key, amount in item["cost"].items()}
+        increments[f"items.{item_key}"] = increments.get(f"items.{item_key}", 0) + 1
         consumed = await self.repo.inventory.update_one(query, {"$inc": increments})
         if consumed.modified_count != 1:
             return "materials_low"
-        await self.repo.inventory.update_one(
-            {"telegram_id": telegram_id}, {"$inc": {f"items.{item_key}": 1}}
-        )
         await self.repo.audit_action(telegram_id, "forge", "success", {"item": item_key})
         return "forged"
 
     async def equip(self, telegram_id: int, item_key: str) -> str:
-        item = EQUIPMENT.get(item_key)
+        item = EQUIPMENT.get(item_key) or item_by_id(item_key)
         if item is None:
             return "unknown_equipment"
         if not await self.repo.equip_item(telegram_id, item_key, item["slot"]):
@@ -118,3 +149,73 @@ class OperationsService:
             return False, None
         await self.repo.audit_action(telegram_id, "admin_world_status", "success")
         return True, {"event": await self.active_event(), "metrics": await self.repo.admin_metrics()}
+
+
+    async def player_is_banned(self, telegram_id: int) -> bool:
+        if self.is_admin(telegram_id):
+            return False
+        player = await self.repo.players.find_one(
+            {"telegram_id": telegram_id}, {"moderation.banned": 1}
+        )
+        return bool((player or {}).get("moderation", {}).get("banned", False))
+
+    async def admin_ban_player(self, actor_id: int, target_id: int, banned: bool) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_ban", "denied",
+                                         {"target": target_id})
+            return "admin_denied"
+        result = await self.repo.players.update_one(
+            {"telegram_id": target_id},
+            {"$set": {"moderation.banned": banned,
+                      "moderation.updated_at": datetime.now(UTC)}},
+        )
+        if result.matched_count != 1:
+            return "no_character"
+        await self.repo.audit_action(actor_id, "admin_ban", "success",
+                                     {"target": target_id, "banned": banned})
+        await self._notify("moderation", "success",
+                           f"admin={actor_id} target={target_id} banned={banned}")
+        return "admin_updated"
+
+    async def admin_grant_gold(self, actor_id: int, target_id: int, amount: int) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_grant_gold", "denied",
+                                         {"target": target_id})
+            return "admin_denied"
+        if not 1 <= amount <= 10_000_000:
+            return "admin_invalid_amount"
+        result = await self.repo.players.update_one(
+            {"telegram_id": target_id},
+            {"$inc": {"gold": amount}, "$set": {"updated_at": datetime.now(UTC)}},
+        )
+        if result.matched_count != 1:
+            return "no_character"
+        await self.repo.audit_action(actor_id, "admin_grant_gold", "success",
+                                     {"target": target_id, "amount": amount})
+        await self._notify("grant_gold", "success",
+                           f"admin={actor_id} target={target_id} amount={amount}")
+        return "admin_updated"
+
+    async def admin_grant_item(self, actor_id: int, target_id: int,
+                               item_key: str, amount: int) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_grant_item", "denied",
+                                         {"target": target_id, "item": item_key})
+            return "admin_denied"
+        if not 1 <= amount <= 100_000 or (
+            item_by_id(item_key) is None and item_key not in MATERIALS
+        ):
+            return "admin_invalid_amount"
+        if await self.repo.players.find_one({"telegram_id": target_id}, {"_id": 1}) is None:
+            return "no_character"
+        await self.repo.inventory.update_one(
+            {"telegram_id": target_id},
+            {"$setOnInsert": {"created_at": datetime.now(UTC)},
+             "$inc": {f"items.{item_key}": amount}},
+            upsert=True,
+        )
+        await self.repo.audit_action(actor_id, "admin_grant_item", "success",
+                                     {"target": target_id, "item": item_key, "amount": amount})
+        await self._notify("grant_item", "success",
+                           f"admin={actor_id} target={target_id} item={item_key} amount={amount}")
+        return "admin_updated"

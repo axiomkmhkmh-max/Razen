@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from pymongo import ASCENDING, ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 
 class OperationsRepository:
@@ -25,12 +26,16 @@ class OperationsRepository:
     async def claim_cooldown(self, telegram_id: int, action: str, now: datetime,
                              seconds: int) -> bool:
         key = f"{telegram_id}:{action}"
-        await self.cooldowns.update_one(
-            {"_id": key},
-            {"$setOnInsert": {"telegram_id": telegram_id, "action": action,
-                              "cooldown_until": now}},
-            upsert=True,
-        )
+        try:
+            await self.cooldowns.update_one(
+                {"_id": key},
+                {"$setOnInsert": {"telegram_id": telegram_id, "action": action,
+                                  "cooldown_until": now}},
+                upsert=True,
+            )
+        except DuplicateKeyError:
+            # Another concurrent request initialized this cooldown record.
+            pass
         result = await self.cooldowns.find_one_and_update(
             {"_id": key, "cooldown_until": {"$lte": now}},
             {"$set": {"cooldown_until": now + timedelta(seconds=seconds)}},
@@ -58,10 +63,21 @@ class OperationsRepository:
 
     async def damage_boss(self, boss_document_id: str, telegram_id: int,
                           damage: int) -> dict | None:
+        damage = max(0, int(damage))
         result = await self.bosses.find_one_and_update(
             {"_id": boss_document_id, "status": "active", "hp": {"$gt": 0}},
-            {"$inc": {"hp": -damage, f"contributions.{telegram_id}": damage},
-             "$set": {"updated_at": datetime.now(UTC)}},
+            [{
+                "$set": {
+                    "hp": {"$subtract": ["$hp", {"$min": [damage, "$hp"]}]},
+                    f"contributions.{telegram_id}": {
+                        "$add": [
+                            {"$ifNull": [f"$contributions.{telegram_id}", 0]},
+                            {"$min": [damage, "$hp"]},
+                        ]
+                    },
+                    "updated_at": datetime.now(UTC),
+                }
+            }],
             return_document=ReturnDocument.AFTER,
         )
         if result is None:
@@ -75,24 +91,51 @@ class OperationsRepository:
         return result
 
     async def distribute_boss_rewards(self, boss_document_id: str, drop: str) -> bool:
-        boss = await self.bosses.find_one_and_update(
-            {"_id": boss_document_id, "status": "defeated", "rewards_distributed": {"$ne": True}},
-            {"$set": {"rewards_distributed": True, "rewards_distributed_at": datetime.now(UTC)}},
-            return_document=ReturnDocument.AFTER,
-        )
+        boss = await self.bosses.find_one({
+            "_id": boss_document_id, "status": "defeated"
+        })
         if boss is None:
             return False
+        reward_token = boss_document_id.replace(".", "_")
         for player_key, damage in boss.get("contributions", {}).items():
             telegram_id = int(player_key)
             await self.players.update_one(
-                {"telegram_id": telegram_id},
-                {"$inc": {"gold": max(10, int(damage) // 20), "reputation": 5}},
+                {
+                    "telegram_id": telegram_id,
+                    f"world_boss_rewards.{reward_token}.currency": {"$ne": True},
+                },
+                {
+                    "$inc": {
+                        "gold": max(10, int(damage) // 20),
+                        "reputation": 5,
+                    },
+                    "$set": {
+                        f"world_boss_rewards.{reward_token}.currency": True,
+                    },
+                },
             )
             await self.inventory.update_one(
                 {"telegram_id": telegram_id},
-                {"$setOnInsert": {"created_at": datetime.now(UTC)}, "$inc": {f"items.{drop}": 1}},
+                {"$setOnInsert": {"created_at": datetime.now(UTC)}},
                 upsert=True,
             )
+            await self.inventory.update_one(
+                {
+                    "telegram_id": telegram_id,
+                    f"boss_reward_claims.{reward_token}.drop": {"$ne": True},
+                },
+                {
+                    "$inc": {f"items.{drop}": 1},
+                    "$set": {f"boss_reward_claims.{reward_token}.drop": True},
+                },
+            )
+        await self.bosses.update_one(
+            {"_id": boss_document_id, "status": "defeated"},
+            {"$set": {
+                "rewards_distributed": True,
+                "rewards_distributed_at": datetime.now(UTC),
+            }},
+        )
         return True
 
     async def add_squad_reputation(self, squad_name: str, amount: int) -> None:
@@ -141,3 +184,13 @@ class OperationsRepository:
             {}, {"name": 1, "level": 1, "experience": 1, "reputation": 1, "squad": 1}
         ).sort([("level", -1), ("reputation", -1), ("experience", -1)]).limit(limit)
         return await cursor.to_list(length=limit)
+
+    async def forge_catalogue_item(self, telegram_id: int, item_key: str,
+                                  cost: dict[str, int]) -> bool:
+        query = {"telegram_id": telegram_id}
+        increments = {f"items.{key}": -int(amount) for key, amount in cost.items()}
+        for key, amount in cost.items():
+            query[f"items.{key}"] = {"$gte": int(amount)}
+        increments[f"items.{item_key}"] = 1
+        result = await self.inventory.update_one(query, {"$inc": increments})
+        return result.modified_count == 1

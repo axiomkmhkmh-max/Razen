@@ -25,6 +25,8 @@ class WorldEconomyService:
             return "no_character", 0, None
         if region not in REGIONS:
             return "unknown_region", 0, None
+        if self.operations is not None and not await self.operations.claim_action(telegram_id, "gather"):
+            return "cooldown", 0, player
         data = REGIONS[region]
         amount = await self.repo.collect_region(
             telegram_id, region, data["resource"], data["amount"]
@@ -68,9 +70,8 @@ class WorldEconomyService:
             return "no_character", None
         if recipe is None:
             return "unknown_recipe", None
-        if not await self.repo.consume_items(telegram_id, recipe["cost"]):
+        if not await self.repo.craft_items(telegram_id, recipe["cost"], recipe["output"]):
             return "materials_low", recipe
-        await self.repo.add_items(telegram_id, recipe["output"])
         return "crafted", recipe
 
     async def inventory(self, telegram_id: int) -> tuple[dict | None, dict]:
@@ -83,9 +84,13 @@ class WorldEconomyService:
                         price: int) -> bool:
         if not valid_listing(item, quantity, price):
             return False
+        if self.operations is not None and not await self.operations.claim_action(telegram_id, "market"):
+            return False
         return await self.repo.create_listing(telegram_id, item, quantity, price) is not None
 
     async def buy(self, telegram_id: int, listing_id: str) -> bool:
+        if self.operations is not None and not await self.operations.claim_action(telegram_id, "market"):
+            return False
         return await self.repo.buy_listing(telegram_id, listing_id)
 
     async def listings(self) -> list[dict]:
