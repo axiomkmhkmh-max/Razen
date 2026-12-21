@@ -4,7 +4,6 @@ from aiogram import Router
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 
-from razen.data.spells import SPELLS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
 from razen.services.gameplay import GameplayService
