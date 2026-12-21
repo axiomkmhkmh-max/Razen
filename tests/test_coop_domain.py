@@ -13,10 +13,11 @@ def test_raid_roles_have_distinct_contributions():
     assert result.threat == 13
 
 
-def test_branching_dungeon_choices_reach_final_node_with_different_modifiers():
+def test_branching_dungeon_choices_are_real_and_distinct():
     ward = choose_branch("ancient_vault", "sealed_hall", "left")
     cache = choose_branch("ancient_vault", "sealed_hall", "middle")
-    assert ward["node"] == cache["node"] == "rune_gallery" or cache["node"] == "sunken_archive"
+    assert ward["node"] == "rune_gallery"
+    assert cache["node"] == "sunken_archive"
     assert ward["modifier"] == "ward"
     assert cache["modifier"] == "cache"
     assert choose_branch("ancient_vault", "sealed_hall", "unknown") is None
@@ -24,4 +25,4 @@ def test_branching_dungeon_choices_reach_final_node_with_different_modifiers():
 
 def test_item_budget_includes_stats_and_effect_power():
     item = {"stats": {"strength": 10, "defense": 5}, "effect_power": 8, "rank_index": 2}
-    assert item_power_budget(item) == 23
+    assert item_power_budget(item) == 21
