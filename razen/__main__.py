@@ -15,6 +15,7 @@ from razen.repositories.world_economy import WorldEconomyRepository
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
 from razen.services.operations import OperationsService\nfrom razen.services.minigames import MiniGameService
+from razen.services.boss_fights import BossFightService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
 
@@ -32,7 +33,7 @@ async def main() -> None:
     await players.ensure_indexes()
     await gameplay_repository.ensure_indexes()
     await world_repository.ensure_indexes()
-    await operations_repository.ensure_indexes()\n    mini_games = MiniGameService(database)\n    await mini_games.ensure_indexes()
+    await operations_repository.ensure_indexes()\n    mini_games = MiniGameService(database)\n    await mini_games.ensure_indexes()\n    boss_fights = BossFightService(database)\n    await boss_fights.ensure_indexes()
 
     gameplay = GameplayService(gameplay_repository)
     operations = OperationsService(operations_repository, settings.admin_id_set)
@@ -40,7 +41,7 @@ async def main() -> None:
     bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher()
     register_text_handlers(
-        dispatcher, PlayerService(players), GrimoireService(players), gameplay, world, operations, mini_games
+        dispatcher, PlayerService(players), GrimoireService(players), gameplay, world, operations, mini_games, boss_fights
     )
 
     try:
