@@ -2,9 +2,11 @@
 
 import asyncio
 import logging
+import re
+import secrets
 from datetime import UTC, datetime, timedelta
 
-from razen.data.content_catalog import MATERIALS, item_by_id
+from razen.data.content_catalog import MATERIALS, item_by_id, list_catalogue
 from razen.data.endgame import EQUIPMENT, WORLD_BOSSES, WORLD_EVENTS
 from razen.domain.operations import cooldown_seconds, valid_equipment
 from razen.repositories.operations import OperationsRepository
@@ -12,11 +14,12 @@ from razen.repositories.operations import OperationsRepository
 
 class OperationsService:
     def __init__(self, repository: OperationsRepository, admin_ids: set[int] | None = None,
-                 bot=None, log_channel_id: int | None = None):
+                 bot=None, log_channel_id: int | None = None, owner_id: int = 8766176697):
         self.repo = repository
         self.admin_ids = admin_ids or set()
         self.bot = bot
         self.log_channel_id = log_channel_id
+        self.owner_id = int(owner_id)
 
     async def _notify(self, action: str, outcome: str, details: str = "") -> None:
         if self.bot is None or self.log_channel_id is None:
@@ -29,8 +32,11 @@ class OperationsService:
         except Exception:
             logging.getLogger(__name__).exception("Could not deliver RAZEN audit notification")
 
+    def is_root(self, telegram_id: int) -> bool:
+        return telegram_id == self.owner_id
+
     def is_admin(self, telegram_id: int) -> bool:
-        return telegram_id in self.admin_ids
+        return self.is_root(telegram_id) or telegram_id in self.admin_ids
 
     async def _allowed(self, telegram_id: int, action: str) -> bool:
         allowed = await self.repo.claim_cooldown(
@@ -283,3 +289,123 @@ class OperationsService:
         await self._notify("grant_item", "success",
                            f"admin={actor_id} target={target_id} item={item_key} amount={amount}")
         return "admin_updated"
+
+
+    async def admin_panel(self, actor_id: int) -> tuple[str, dict | None]:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_panel", "denied")
+            return "admin_denied", None
+        metrics = await self.repo.admin_metrics()
+        await self.repo.audit_action(actor_id, "admin_panel", "success")
+        return "ok", {
+            **metrics,
+            "role": "ROOT" if self.is_root(actor_id) else "ADMIN",
+            "owner_id": self.owner_id,
+        }
+
+    async def admin_grant_tokens(self, actor_id: int, target_id: int, amount: int) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_grant_tokens", "denied",
+                                         {"target": target_id})
+            return "admin_denied"
+        if not 1 <= amount <= 1_000_000:
+            return "admin_invalid_amount"
+        if not await self.repo.grant_tokens(target_id, amount):
+            return "no_character"
+        await self.repo.audit_action(actor_id, "admin_grant_tokens", "success",
+                                     {"target": target_id, "amount": amount})
+        await self._notify("grant_tokens", "success",
+                           f"admin={actor_id} target={target_id} amount={amount}")
+        return "admin_updated"
+
+    async def admin_create_gift_code(self, actor_id: int, code: str, tokens: int,
+                                     gold: int, max_uses: int, expires_hours: int = 0) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_create_gift_code", "denied")
+            return "admin_denied"
+        normalized = code.strip().upper()
+        if (not re.fullmatch(r"[A-Z0-9_-]{4,24}", normalized)
+                or not 0 <= tokens <= 1_000_000
+                or not 0 <= gold <= 10_000_000
+                or tokens + gold <= 0
+                or not 1 <= max_uses <= 100_000
+                or not 0 <= expires_hours <= 8760):
+            return "admin_invalid_amount"
+        now = datetime.now(UTC)
+        expires_at = now + timedelta(hours=expires_hours) if expires_hours else None
+        created = await self.repo.create_gift_code({
+            "code": normalized, "tokens": tokens, "gold": gold,
+            "max_uses": max_uses, "uses": 0, "claimed_by": [],
+            "active": True, "created_by": actor_id,
+            "created_at": now, "expires_at": expires_at,
+        })
+        if not created:
+            return "gift_code_exists"
+        await self.repo.audit_action(actor_id, "admin_create_gift_code", "success",
+                                     {"code": normalized, "tokens": tokens, "gold": gold,
+                                      "max_uses": max_uses, "expires_at": expires_at})
+        await self._notify("create_gift_code", "success",
+                           f"admin={actor_id} code={normalized} max_uses={max_uses}")
+        return "gift_code_created"
+
+    async def redeem_gift_code(self, telegram_id: int, code: str) -> str:
+        normalized = code.strip().upper()
+        player = await self.repo.players.find_one({"telegram_id": telegram_id}, {"_id": 1})
+        if player is None:
+            return "no_character"
+        gift = await self.repo.redeem_gift_code(normalized, telegram_id, datetime.now(UTC))
+        if gift is None:
+            return "gift_code_invalid"
+        increments = {}
+        if gift.get("tokens", 0):
+            increments["tokens"] = int(gift["tokens"])
+        if gift.get("gold", 0):
+            increments["gold"] = int(gift["gold"])
+        await self.repo.players.update_one(
+            {"telegram_id": telegram_id},
+            {"$inc": increments, "$set": {"updated_at": datetime.now(UTC)}},
+        )
+        await self.repo.audit_action(telegram_id, "redeem_gift_code", "success",
+                                     {"code": normalized, "tokens": gift.get("tokens", 0),
+                                      "gold": gift.get("gold", 0)})
+        return "gift_code_redeemed"
+
+    async def admin_search_items(self, actor_id: int, query: str, page: int = 1) -> tuple[str, list[dict]]:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_search_items", "denied")
+            return "admin_denied", []
+        term = query.strip().casefold()
+        if not term or not 1 <= page <= 2000:
+            return "admin_invalid_amount", []
+        offset = (page - 1) * 10
+        matches = []
+        # Catalogue is deterministic; scan a bounded window around the requested page.
+        start = 1 if term.isdigit() else max(1, offset + 1)
+        end = min(20000, start + 5000)
+        for index in range(start, end + 1):
+            item = item_by_id(f"item_{index:04d}")
+            if item and (term in item["id"].casefold()
+                         or term in item["name_en"].casefold()
+                         or term in item["name_fa"].casefold()
+                         or term == item["rank"]):
+                matches.append(item)
+                if len(matches) >= 10:
+                    break
+        await self.repo.audit_action(actor_id, "admin_search_items", "success",
+                                     {"query": term, "results": len(matches)})
+        return "ok", matches
+
+    async def announce_release(self, version: str) -> str:
+        if self.bot is None or not version.strip():
+            return "release_skipped"
+        if not await self.repo.claim_release_version(version.strip()):
+            return "release_unchanged"
+        text = (
+            "✦ به‌روزرسانی جدید RAZEN منتشر شد! ✦\\n"
+            "برای فعال‌شدن نسخه جدید، یک‌بار دستور /start را ارسال کن.\\n"
+            "اطلاعات و پیشرفت شخصیتت محفوظ است."
+        )
+        result = await self.admin_broadcast(self.owner_id, text)
+        await self.repo.audit_action(self.owner_id, "release_announcement", "success",
+                                     {"version": version, "result": result})
+        return result
