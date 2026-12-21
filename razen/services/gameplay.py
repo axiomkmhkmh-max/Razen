@@ -2,7 +2,7 @@
 
 import re
 
-from razen.data.spells import SPELLS
+from razen.data.spells import SPELLS\nfrom razen.data.enemies import ENEMIES
 from razen.domain.combat import resolve_turn
 from razen.repositories.gameplay import GameplayRepository
 
@@ -81,14 +81,14 @@ class GameplayService:
             "player_hp": result.player_hp,
             "player_mana": result.player_mana,
             "enemy_hp": result.enemy_hp,
-            "turn": battle.get("turn", 0) + 1,
+            "turn": battle.get("turn", 0) + 1,\n            "enemy_status": result.enemy_status,\n            "enemy_status_turns": result.enemy_status_turns,
         })
         if result.player_hp <= 0:
             await self.repo.save_battle(telegram_id, None)
             return "defeat", battle
         if result.enemy_hp <= 0:
             await self.repo.save_battle(telegram_id, None)
-            await self.repo.add_experience(telegram_id, 45)
+            await self.repo.add_experience(telegram_id, int(battle.get("enemy_xp", 45)))
             return "victory", battle
         await self.repo.save_battle(telegram_id, battle)
         return result.message_key, battle
