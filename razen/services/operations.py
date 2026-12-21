@@ -25,7 +25,7 @@ class OperationsService:
             return
         message = f"RAZEN AUDIT | {action} | {outcome}"
         if details:
-            message += f"\\n{details}"
+            message += f"\n{details}"
         try:
             await self.bot.send_message(self.log_channel_id, message)
         except Exception:
