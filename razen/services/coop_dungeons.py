@@ -147,20 +147,24 @@ class CoopDungeonService:
         dungeon = run["dungeon"]
         for player_key in run["members"]:
             player_id = int(player_key)
-            claim = await self.players.update_one(
+            await self.players.update_one(
                 {"telegram_id": player_id, f"coop_dungeon_rewards.{token}": {"$ne": True}},
                 {"$inc": {"experience": int(dungeon["reward_xp"]),
                           "gold": int(dungeon["reward_gold"])},
                  "$set": {f"coop_dungeon_rewards.{token}": True}},
             )
-            if claim.matched_count:
-                await self.inventory.update_one(
-                    {"telegram_id": player_id},
-                    {"$setOnInsert": {"created_at": datetime.now(UTC)},
-                     "$inc": {f"items.{dungeon['reward_material']}":
-                              int(dungeon["reward_quantity"])}},
-                    upsert=True,
-                )
+            await self.inventory.update_one(
+                {"telegram_id": player_id},
+                {"$setOnInsert": {"created_at": datetime.now(UTC)}},
+                upsert=True,
+            )
+            await self.inventory.update_one(
+                {"telegram_id": player_id,
+                 f"coop_dungeon_reward_claims.{token}.material": {"$ne": True}},
+                {"$inc": {f"items.{dungeon['reward_material']}":
+                          int(dungeon["reward_quantity"])},
+                 "$set": {f"coop_dungeon_reward_claims.{token}.material": True}},
+            )
 
     async def status(self, run_id: str, player_id: int):
         oid = self._id(run_id)
