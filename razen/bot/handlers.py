@@ -11,6 +11,7 @@ from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
+from razen.services.operations import OperationsService
 
 router = Router()
 
@@ -25,7 +26,7 @@ def messages(locale: str) -> dict[str, str]:
 
 
 def build_text_router(players: PlayerService, grimoires: GrimoireService,
-                      game: GameplayService, world: WorldEconomyService) -> TextRouter:
+                      game: GameplayService, world: WorldEconomyService, operations: OperationsService) -> TextRouter:
     text_router = TextRouter()
 
     async def show_help(message: Message, locale: str) -> None:
@@ -175,6 +176,50 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             lines.append(f"#{listing['_id']} — {item[0 if locale == 'fa' else 1]} × {listing['quantity']} — {listing['price']} gold")
         await message.answer("\n".join(lines))
 
+
+    async def boss_status(message: Message, locale: str) -> None:
+        status, boss = await operations.boss_status()
+        if status != "ok" or boss is None:
+            await message.answer(messages(locale)["boss_missing"])
+            return
+        await message.answer(messages(locale)["boss_status"].format(
+            hp=max(0, boss["hp"]), maximum=boss["max_hp"], status=boss["status"]))
+
+    async def boss_attack(message: Message, locale: str) -> None:
+        status, boss, damage = await operations.boss_attack(message.from_user.id)
+        if status == "boss_hit" and boss:
+            await message.answer(messages(locale)["boss_hit"].format(
+                damage=damage, hp=max(0, boss["hp"]), maximum=boss["max_hp"]))
+        else:
+            await message.answer(messages(locale)[status])
+
+    async def leaderboard(message: Message, locale: str) -> None:
+        ranked = await operations.leaderboard()
+        if not ranked:
+            await message.answer(messages(locale)["leaderboard_empty"])
+            return
+        lines = [messages(locale)["leaderboard_title"]]
+        for index, player in enumerate(ranked, 1):
+            lines.append(f"{index}. {player.get('name', 'Mage')} — Lv.{player.get('level', 1)}")
+        await message.answer("\n".join(lines))
+
+    async def event_status(message: Message, locale: str) -> None:
+        event = await operations.active_event()
+        if not event:
+            await message.answer(messages(locale)["event_none"])
+            return
+        data = event.get("data", {})
+        await message.answer(messages(locale)["event_active"].format(
+            event=data.get("fa" if locale == "fa" else "en", event["event_id"])))
+
+    async def forge_item(message: Message, locale: str, item_key: str) -> None:
+        status = await operations.forge(message.from_user.id, item_key)
+        await message.answer(messages(locale)[status])
+
+    async def equip_item(message: Message, locale: str, item_key: str) -> None:
+        status = await operations.equip(message.from_user.id, item_key)
+        await message.answer(messages(locale)[status])
+
     text_router.register("help", {"راهنما", "help"}, show_help)
     text_router.register("profile", {"دنیای من", "پروفایل من", "شخصیت من", "my world", "my profile"}, show_profile)
     text_router.register("begin", {"شروع ماجراجویی", "شروع بازی", "begin adventure", "start adventure"}, begin)
@@ -196,6 +241,10 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("dungeon_forest", {"سیاه‌چال جنگل", "emerald trial"}, lambda m, l: dungeon(m, l, "emerald_trial"))
     text_router.register("dungeon_vault", {"خزانه باستانی", "ancient vault"}, lambda m, l: dungeon(m, l, "ancient_vault"))
     text_router.register("market", {"بازار", "market"}, market)
+    text_router.register("boss_status", {"وضعیت باس جهانی", "world boss"}, boss_status)
+    text_router.register("boss_attack", {"حمله به باس جهانی", "attack world boss"}, boss_attack)
+    text_router.register("leaderboard", {"رتبه‌بندی", "leaderboard"}, leaderboard)
+    text_router.register("event_status", {"رویداد جهانی", "world event"}, event_status)
     text_router.register("craft_help", {"دستورهای ساخت", "crafting"}, lambda m, l: m.answer(messages(l)["craft_help"]))
     return text_router
 
@@ -207,8 +256,8 @@ async def start_handler(message: Message) -> None:
 
 
 def register_text_handlers(dispatcher, players: PlayerService, grimoires: GrimoireService,
-                           game: GameplayService, world: WorldEconomyService) -> None:
-    text_router = build_text_router(players, grimoires, game, world)
+                           game: GameplayService, world: WorldEconomyService, operations: OperationsService) -> None:
+    text_router = build_text_router(players, grimoires, game, world, operations)
 
     @router.message()
     async def text_handler(message: Message) -> None:
@@ -235,6 +284,20 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
                 await message.answer(messages(locale)[f"battle_{status}"].format(
                     hp=battle["player_hp"], enemy_hp=battle["enemy_hp"],
                     mana=battle["player_mana"]))
+            return
+
+        forge_prefix = "ساخت تجهیزات " if locale == "fa" else "forge "
+        equip_prefix = "تجهیز " if locale == "fa" else "equip "
+        event_prefix = "فعال‌سازی رویداد " if locale == "fa" else "start event "
+        if phrase.casefold().startswith(forge_prefix.casefold()):
+            await forge_item(message, locale, phrase[len(forge_prefix):].strip().casefold())
+            return
+        if phrase.casefold().startswith(equip_prefix.casefold()):
+            await equip_item(message, locale, phrase[len(equip_prefix):].strip().casefold())
+            return
+        if phrase.casefold().startswith(event_prefix.casefold()):
+            ok = await operations.start_event(message.from_user.id, phrase[len(event_prefix):].strip().casefold())
+            await message.answer(messages(locale)["event_started" if ok else "admin_denied"])
             return
 
         craft_prefix = "ساخت آیتم " if locale == "fa" else "craft "
