@@ -53,14 +53,30 @@ def boss_by_id(boss_id: str) -> dict | None:
     title = BOSS_TITLES[((index - 1) // 10) % len(BOSS_TITLES)]
     hp = int((850 + tier * 520 + (index % 10) * 115) * archetype[4])
     attack = int((24 + tier * 13 + (index % 10) * 3) * archetype[4])
+    ability_kinds = {
+        "brute": ("damage", "burst", "guard", "execute"),
+        "arcane": ("damage", "burst", "debuff", "drain"),
+        "guardian": ("guard", "counter", "heal", "damage"),
+        "assassin": ("bleed", "execute", "poison", "damage"),
+        "drain": ("drain", "debuff", "heal", "burst"),
+        "elemental": ("burst", "burn", "stun", "damage"),
+        "summoner": ("summon", "debuff", "drain", "burst"),
+        "dragon": ("burn", "fear", "execute", "burst"),
+        "control": ("stun", "debuff", "guard", "drain"),
+    }
+    kinds = ability_kinds.get(archetype[3], ("damage", "burst", "guard", "debuff"))
+    skill_scales = (1.0, 1.65, 0.72, 1.28)
+    cooldowns = (2, 4, 5, 3)
     skills = [
-        {"id": f"{archetype[0]}_{index}_strike", "kind": "damage", "power": attack, "cooldown": 2},
-        {"id": f"{archetype[0]}_{index}_surge", "kind": "burst", "power": int(attack * 1.65), "cooldown": 4},
-        {"id": f"{archetype[0]}_{index}_ward", "kind": "guard", "power": int(hp * 0.035), "cooldown": 5},
-        {"id": f"{archetype[0]}_{index}_hex", "kind": "debuff", "power": int(attack * 0.7), "cooldown": 3},
+        {
+            "id": f"{archetype[0]}_{index}_ability_{slot + 1}",
+            "name": f"{archetype[1]} Technique {slot + 1}",
+            "kind": kind,
+            "power": max(1, int(attack * skill_scales[slot])),
+            "cooldown": cooldowns[slot],
+        }
+        for slot, kind in enumerate(kinds)
     ]
-    if archetype[3] == "summoner":
-        skills.append({"id": f"{archetype[0]}_{index}_summon", "kind": "summon", "power": int(attack * 0.55), "cooldown": 5})
     return {
         "id": boss_id, "index": index, "name_en": f"{archetype[1]} {title}",
         "name_fa": f"{archetype[2]} {('در ' + biome)}",
