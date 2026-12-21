@@ -4,12 +4,12 @@ from aiogram import Router
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 
-from razen.data.world_economy import ITEM_NAMES, REGIONS
+from razen.data.content_catalog import boss_by_id, dungeon_by_id, item_by_id\nfrom razen.data.world_economy import ITEM_NAMES, REGIONS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
-from razen.services.operations import OperationsService
+from razen.services.operations import OperationsService\nfrom razen.services.minigames import MiniGameService
 from razen.services.players import PlayerService
 from razen.services.world_economy import WorldEconomyService
 
@@ -26,7 +26,7 @@ def messages(locale: str) -> dict[str, str]:
 
 
 def build_text_router(players: PlayerService, grimoires: GrimoireService,
-                      game: GameplayService, world: WorldEconomyService, operations: OperationsService) -> TextRouter:
+                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService) -> TextRouter:
     text_router = TextRouter()
 
     async def show_help(message: Message, locale: str) -> None:
@@ -242,7 +242,74 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             players=metrics["players"], bosses=metrics["active_bosses"],
             events=metrics["active_events"], audits=metrics["audit_records"]))
 
-    text_router.register("help", {"راهنما", "help"}, show_help)
+
+
+    async def daily_minigame(message: Message, locale: str) -> None:
+        status, session = await mini_games.start_daily(message.from_user.id)
+        if session is None:
+            await message.answer(messages(locale)["profile_missing"])
+        elif status == "already_completed":
+            await message.answer(messages(locale)["minigame_completed"])
+        else:
+            await message.answer(messages(locale)["minigame_prompt"].format(
+                prompt=session["prompt"]))
+
+    async def minigame_answer(message: Message, locale: str, answer: str) -> None:
+        status, session = await mini_games.submit_daily(message.from_user.id, answer)
+        key = {
+            "no_game": "minigame_no_game",
+            "wrong_answer": "minigame_wrong",
+            "already_completed": "minigame_completed",
+            "completed": "minigame_reward",
+        }[status]
+        if status == "completed" and session:
+            await message.answer(messages(locale)[key].format(
+                xp=session.get("reward_xp", 35), gold=session.get("reward_gold", 25)))
+        else:
+            await message.answer(messages(locale)[key])
+
+    async def inspect_boss(message: Message, locale: str, boss_id: str) -> None:
+        boss = boss_by_id(boss_id)
+        if boss is None:
+            await message.answer(messages(locale)["catalogue_missing"])
+            return
+        lines = [
+            messages(locale)["catalogue_boss"].format(
+                name=boss["name_fa" if locale == "fa" else "name_en"],
+                level=boss["level"], hp=boss["hp"], attack=boss["attack"],
+                defense=boss["defense"], style=boss["ai_style"]),
+        ]
+        for skill in boss["skills"]:
+            lines.append(f"• {skill['id']} — {skill['kind']} | {skill['power']} DMG/Power | CD {skill['cooldown']}")
+        await message.answer("\\n".join(lines))
+
+    async def inspect_dungeon(message: Message, locale: str, dungeon_id: str) -> None:
+        dungeon_data = dungeon_by_id(dungeon_id)
+        if dungeon_data is None:
+            await message.answer(messages(locale)["catalogue_missing"])
+            return
+        await message.answer(messages(locale)["catalogue_dungeon"].format(
+            name=dungeon_data["name_fa" if locale == "fa" else "name_en"],
+            level=dungeon_data["min_level"], stages=dungeon_data["stages"],
+            kind=dungeon_data["type"], hazard=dungeon_data["hazard_damage"],
+            xp=dungeon_data["reward_xp"], gold=dungeon_data["reward_gold"],
+            boss=dungeon_data["boss_id"],
+            mechanics=", ".join(dungeon_data["mechanics"])))
+
+    async def inspect_item(message: Message, locale: str, item_id: str) -> None:
+        item = item_by_id(item_id)
+        if item is None:
+            await message.answer(messages(locale)["catalogue_missing"])
+            return
+        stat, value = next(iter(item["stats"].items()))
+        await message.answer(messages(locale)["catalogue_item"].format(
+            item=item["id"], rank=item["rank"], slot=item["slot"],
+            family=item["family"], stat=stat, value=value,
+            effect=item["effect"], power=item["effect_power"],
+            material=item["material"], cost=", ".join(
+                f"{key} × {amount}" for key, amount in item["craft_cost"].items()),
+            sell=item["sell_value"]))
+\n    text_router.register("help", {"راهنما", "help"}, show_help)
     text_router.register("profile", {"دنیای من", "پروفایل من", "شخصیت من", "my world", "my profile"}, show_profile)
     text_router.register("begin", {"شروع ماجراجویی", "شروع بازی", "begin adventure", "start adventure"}, begin)
     text_router.register("grimoire_ceremony", {"مراسم گریمور", "دریافت گریمور", "گریمور من", "grimoire ceremony", "my grimoire"}, grimoire_ceremony)
@@ -269,7 +336,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("squad_leaderboard", {"رتبه‌بندی جوخه‌ها", "squad leaderboard"}, squad_leaderboard)
     text_router.register("admin_status", {"وضعیت مدیریت", "admin status"}, admin_status)
     text_router.register("event_status", {"رویداد جهانی", "world event"}, event_status)
-    text_router.register("craft_help", {"دستورهای ساخت", "crafting"}, lambda m, l: m.answer(messages(l)["craft_help"]))
+    text_router.register("daily_minigame", {"مینی‌گیم روزانه", "daily mini game"}, daily_minigame)\n    text_router.register("craft_help", {"دستورهای ساخت", "crafting"}, lambda m, l: m.answer(messages(l)["craft_help"]))
     return text_router
 
 
@@ -296,6 +363,19 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             return
 
         phrase = message.text.strip()
+        minigame_prefix = "پاسخ مینی‌گیم " if locale == "fa" else "mini game answer "
+        if phrase.casefold().startswith(minigame_prefix.casefold()):
+            await minigame_answer(message, locale, phrase[len(minigame_prefix):].strip())
+            return
+        for fa_prefix, en_prefix, callback in (
+            ("مشخصات باس ", "inspect boss ", inspect_boss),
+            ("مشخصات سیاه‌چال ", "inspect dungeon ", inspect_dungeon),
+            ("مشخصات آیتم ", "inspect item ", inspect_item),
+        ):
+            selected_prefix = fa_prefix if locale == "fa" else en_prefix
+            if phrase.casefold().startswith(selected_prefix.casefold()):
+                await callback(message, locale, phrase[len(selected_prefix):].strip().casefold())
+                return
         if phrase.startswith("جادو ") or phrase.casefold().startswith("cast "):
             raw_spell = phrase[5:].strip()
             spell_key = raw_spell.casefold().replace(" ", "_")
