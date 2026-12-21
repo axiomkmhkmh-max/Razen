@@ -5,9 +5,9 @@ from pymongo.errors import DuplicateKeyError
 
 from razen.data.content_catalog import boss_by_id
 from razen.data.endgame import EQUIPMENT
-from razen.domain.operations import equipment_bonuses, equipped_item_effects
 from razen.data.spells import SPELLS
 from razen.domain.boss_combat import resolve_boss_round
+from razen.domain.operations import equipment_bonuses, equipped_item_effects
 
 
 class BossFightService:
@@ -31,7 +31,9 @@ class BossFightService:
         current = await self.fights.find_one({"telegram_id": telegram_id, "status": "active"})
         if current:
             return "fight_exists", current
-        stats = player.get("stats", {})
+        stats = dict(player.get("stats", {}))
+        for stat, bonus in equipment_bonuses(player.get("equipment", {}), EQUIPMENT).items():
+            stats[stat] = stats.get(stat, 0) + bonus
         fight = {
             "telegram_id": telegram_id, "boss_id": boss_id, "boss": boss,
             "boss_hp": boss["hp"], "player_hp": int(stats.get("hp", 100)),
@@ -58,7 +60,9 @@ class BossFightService:
             or spell["level"] > int(player.get("level", 1))
         ):
             return "unknown_spell", fight
-        stats = player.get("stats", {})
+        stats = dict(player.get("stats", {}))
+        for stat, bonus in equipment_bonuses(player.get("equipment", {}), EQUIPMENT).items():
+            stats[stat] = stats.get(stat, 0) + bonus
         result = resolve_boss_round(
             boss=fight["boss"], boss_hp=int(fight["boss_hp"]),
             player_hp=int(fight["player_hp"]), player_mana=int(fight["player_mana"]),
