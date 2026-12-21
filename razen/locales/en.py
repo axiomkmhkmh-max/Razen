@@ -133,5 +133,7 @@ MESSAGES = {
     "player_banned": "Access to this account has been suspended.",
     "admin_updated": "Admin operation completed successfully.",
     "admin_invalid_amount": "The supplied identifier or amount is invalid.",
+    "equipment_title": "Currently equipped gear:",
+    "equipment_empty": "No equipment is currently equipped.",
     "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
 }
