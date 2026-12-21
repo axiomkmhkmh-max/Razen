@@ -61,6 +61,9 @@ def resolve_turn(*, action: str, player_hp: int, player_mana: int,
             key = "guard"
     elif action == "strike":
         damage = max(5, strength + secrets.randbelow(8))
+    elif action == "guard":
+        guarding = True
+        key = "guard"
     elif action == "dodge":
         key = "dodge"
 
