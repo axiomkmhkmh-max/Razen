@@ -55,8 +55,9 @@ def boss_by_id(boss_id: str) -> dict | None:
     tier = (index - 1) // 40
     biome = BIOMES[(index - 1) // 40]
     title = BOSS_TITLES[((index - 1) // 10) % len(BOSS_TITLES)]
-    hp = int((850 + tier * 520 + (index % 10) * 115) * archetype[4])
-    attack = int((24 + tier * 13 + (index % 10) * 3) * archetype[4])
+    variant = ((index - 1) // 10) % 4
+    hp = int((850 + tier * 520 + (index % 10) * 115 + variant * 75) * archetype[4])
+    attack = int((24 + tier * 13 + (index % 10) * 3 + variant * 4) * archetype[4])
     ability_kinds = {
         "brute": ("damage", "burst", "guard", "execute"),
         "arcane": ("damage", "burst", "debuff", "drain"),
@@ -68,8 +69,9 @@ def boss_by_id(boss_id: str) -> dict | None:
         "dragon": ("burn", "fear", "execute", "burst"),
         "control": ("stun", "debuff", "guard", "drain"),
     }
-    kinds = ability_kinds.get(archetype[3], ("damage", "burst", "guard", "debuff"))
-    skill_scales = (1.0, 1.65, 0.72, 1.28)
+    base_kinds = ability_kinds.get(archetype[3], ("damage", "burst", "guard", "debuff"))
+    kinds = base_kinds[variant:] + base_kinds[:variant]
+    skill_scales = tuple(scale * (1 + variant * 0.06) for scale in (1.0, 1.65, 0.72, 1.28))
     cooldowns = (2, 4, 5, 3)
     skills = [
         {
