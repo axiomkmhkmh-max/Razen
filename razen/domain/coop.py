@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from razen.data.content_catalog import RANK_MULTIPLIERS
+
 ROLES = {"tank", "healer", "striker", "support"}
 ROLE_FA = {"tank": "تانک", "healer": "درمانگر", "striker": "مهاجم", "support": "پشتیبان"}
 BRANCHES = {
@@ -85,5 +87,5 @@ def item_power_budget(item: dict) -> int:
         (stats.get("speed", 0), 2), (stats.get("magic_power", 0), 2),
     ))
     utility = max(0, int(item.get("effect_power", 0))) * 1.5
-    rank = max(1, int(item.get("rank_index", 1)))
-    return round((raw + utility) / rank, 2)
+    rank = min(9, max(0, int(item.get("rank_index", 0))))
+    return round((raw + utility) / RANK_MULTIPLIERS[rank], 2)
