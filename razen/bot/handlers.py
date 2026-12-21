@@ -6,6 +6,7 @@ from aiogram.types import Message
 
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
+from razen.services.grimoires import GrimoireService
 from razen.services.players import PlayerService
 
 router = Router()
@@ -20,7 +21,7 @@ def messages(locale: str) -> dict[str, str]:
     return fa.MESSAGES if locale == "fa" else en.MESSAGES
 
 
-def build_text_router(players: PlayerService) -> TextRouter:
+def build_text_router(players: PlayerService, grimoires: GrimoireService) -> TextRouter:
     text_router = TextRouter()
 
     async def show_help(message: Message, locale: str) -> None:
@@ -31,19 +32,36 @@ def build_text_router(players: PlayerService) -> TextRouter:
         if not player:
             await message.answer(messages(locale)["profile_missing"])
             return
+        grimoire = player.get("grimoire")
+        rarity = grimoire.get("rarity", "unknown") if grimoire else "none"
+        affinity = grimoire.get("affinity", "unknown") if grimoire else "none"
         await message.answer(messages(locale)["profile"].format(
-            name=player["name"], level=player["level"]
+            name=player["name"], level=player["level"],
+            grimoire=rarity, affinity=affinity,
         ))
 
     async def begin(message: Message, locale: str) -> None:
         player = await players.get(message.from_user.id)
         if player:
-            await message.answer(messages(locale)["profile"].format(
-                name=player["name"], level=player["level"]
-            ))
+            await show_profile(message, locale)
             return
         await players.begin_registration(message.from_user.id, locale)
         await message.answer(messages(locale)["registration_name"])
+
+    async def grimoire_ceremony(message: Message, locale: str) -> None:
+        status, award = await grimoires.award_once(message.from_user.id)
+        key = {
+            "no_character": "profile_missing",
+            "already_has_grimoire": "grimoire_existing",
+            "awarded": "grimoire_awarded",
+            "retry": "grimoire_retry",
+        }[status]
+        if status == "awarded" and award:
+            await message.answer(messages(locale)[key].format(
+                rarity=award["rarity"], affinity=award["affinity"]
+            ))
+        else:
+            await message.answer(messages(locale)[key])
 
     text_router.register("help", {"راهنما", "help"}, show_help)
     text_router.register(
@@ -56,6 +74,11 @@ def build_text_router(players: PlayerService) -> TextRouter:
         {"شروع ماجراجویی", "شروع بازی", "begin adventure", "start adventure"},
         begin,
     )
+    text_router.register(
+        "grimoire_ceremony",
+        {"مراسم گریمور", "دریافت گریمور", "گریمور من", "grimoire ceremony", "my grimoire"},
+        grimoire_ceremony,
+    )
     return text_router
 
 
@@ -65,8 +88,8 @@ async def start_handler(message: Message) -> None:
     await message.answer(messages(locale)["welcome"])
 
 
-def register_text_handlers(dispatcher, players: PlayerService) -> None:
-    text_router = build_text_router(players)
+def register_text_handlers(dispatcher, players: PlayerService, grimoires: GrimoireService) -> None:
+    text_router = build_text_router(players, grimoires)
 
     @router.message()
     async def text_handler(message: Message) -> None:
@@ -74,7 +97,6 @@ def register_text_handlers(dispatcher, players: PlayerService) -> None:
             return
         locale = locale_for(message.from_user.language_code, "fa")
 
-        # A pending registration consumes the next plain-text message as the name.
         if await players.registration_pending(message.from_user.id):
             result = await players.register_name(message.from_user.id, message.text, locale)
             key = {
