@@ -46,6 +46,8 @@ async def test_coop_raid_persistence_and_role_round():
         rewarded = await database["players"].find_one({"telegram_id": 101})
         assert rewarded["gold"] == raid["boss"]["reward_gold"]
         assert rewarded["experience"] == raid["boss"]["reward_xp"]
+        inventory = await database["player_inventory"].find_one({"telegram_id": 101})
+        assert inventory["items"][raid["boss"]["drop_item"]] == 1
         await service.status(raid_id, 101)
         after_retry = await database["players"].find_one({"telegram_id": 101})
         assert after_retry["gold"] == rewarded["gold"]
@@ -187,6 +189,8 @@ async def test_coop_dungeon_stage_progression_and_reward_claim():
         assert cleared["status"] == "cleared"
         rewarded = await database["players"].find_one({"telegram_id": 501})
         assert rewarded["experience"] == run["dungeon"]["reward_xp"]
+        inventory = await database["player_inventory"].find_one({"telegram_id": 501})
+        assert inventory["items"][run["dungeon"]["reward_material"]] == run["dungeon"]["reward_quantity"]
         await service.status(run_id, 501)
         retry = await database["players"].find_one({"telegram_id": 501})
         assert retry["experience"] == rewarded["experience"]
