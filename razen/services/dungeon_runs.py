@@ -8,7 +8,7 @@ from razen.data.endgame import EQUIPMENT
 from razen.data.spells import SPELLS
 from razen.domain.boss_combat import resolve_boss_round
 from razen.domain.combat import resolve_turn
-from razen.domain.dungeon_mechanics import build_stage_profile
+from razen.domain.dungeon_mechanics import apply_stage_mechanic, build_stage_profile
 from razen.domain.operations import equipment_bonuses, equipped_item_effects
 
 
@@ -121,7 +121,15 @@ class DungeonRunService:
             )
             if result.message_key == "low_mana":
                 return "low_mana", run
-            player_hp, mana, stage_hp = result.player_hp, result.player_mana, result.enemy_hp
+            stage_state = apply_stage_mechanic(
+                profile=stage_profile, turn=turn, action=action,
+                player_hp=result.player_hp, player_mana=result.player_mana,
+                enemy_hp=result.enemy_hp, damage=result.damage,
+                spell_power=int(spell.get("power", 0)) if spell else 0,
+            )
+            player_hp = stage_state["player_hp"]
+            mana = stage_state["player_mana"]
+            stage_hp = stage_state["enemy_hp"]
             status = "lost" if player_hp <= 0 else "active"
             if stage_hp <= 0 and status == "active":
                 if stage >= int(run["dungeon"]["stages"]):
