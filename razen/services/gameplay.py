@@ -22,6 +22,8 @@ class GameplayService:
         self.operations = operations
 
     async def train(self, telegram_id: int) -> tuple[dict | None, int]:
+        if await self.repo.players.find_one({"telegram_id": telegram_id}, {"_id": 1}) is None:
+            return None, 25
         if self.operations is not None and not await self.operations.claim_action(telegram_id, "train"):
             return None, -1
         player = await self.repo.add_experience(telegram_id, 25)
