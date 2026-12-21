@@ -5,6 +5,10 @@ item documents at startup. Every generated entry has combat/economy metadata.
 """
 
 RANKS = ("common", "uncommon", "rare", "epic", "legendary", "mythic", "relic", "royal", "ancient", "arcane")
+RANKS_FA = ("معمولی", "نامعمول", "کمیاب", "حماسی", "افسانه‌ای", "اسطوره‌ای", "یادگار", "شاهانه", "باستانی", "غایی")
+SLOTS_FA = ("سلاح", "زره", "انگشتر", "گردنبند", "کفش", "کانون جادو", "یادگار", "شنل", "دستکش", "کمربند")
+FAMILIES_FA = ("اخگر", "مد", "تندباد", "سنگ", "طوفان", "شکوفه", "خلأ", "تابان", "یخ", "جادو",
+               "زهر", "آهن", "روح", "پژواک", "گرانش", "خورشیدی", "قمری", "بلور", "رون", "اختری")
 RANK_MULTIPLIERS = (1.0, 1.12, 1.28, 1.5, 1.85, 2.25, 2.8, 3.4, 4.1, 5.0)
 SLOTS = ("weapon", "armor", "ring", "amulet", "boots", "focus", "relic", "cloak", "gloves", "belt")
 FAMILIES = (
@@ -70,7 +74,7 @@ def boss_by_id(boss_id: str) -> dict | None:
     skills = [
         {
             "id": f"{archetype[0]}_{index}_ability_{slot + 1}",
-            "name": f"{archetype[1]} Technique {slot + 1}",
+            "name": f"{archetype[1]} {kind.replace('_', ' ').title()} #{index:03d}",
             "kind": kind,
             "power": max(1, int(attack * skill_scales[slot])),
             "cooldown": cooldowns[slot],
@@ -78,8 +82,8 @@ def boss_by_id(boss_id: str) -> dict | None:
         for slot, kind in enumerate(kinds)
     ]
     return {
-        "id": boss_id, "index": index, "name_en": f"{archetype[1]} {title}",
-        "name_fa": f"{archetype[2]} {('در ' + biome)}",
+        "id": boss_id, "index": index, "name_en": f"{archetype[1]} {title} #{index:03d}",
+        "name_fa": f"{archetype[2]} {('در ' + biome)} شماره {index:03d}",
         "biome": biome, "archetype": archetype[0], "ai_style": archetype[3],
         "tier": tier + 1, "level": 5 + tier * 12 + index % 8,
         "hp": hp, "attack": attack, "defense": 8 + tier * 6 + index % 7,
@@ -103,8 +107,8 @@ def dungeon_by_id(dungeon_id: str) -> dict | None:
     tier = (index - 1) // 100 + 1
     stages = 3 + (index % 4)
     return {
-        "id": dungeon_id, "index": index, "name_en": f"{modifier.title()} {biome.title()} {type_key.title()}",
-        "name_fa": f"سیاه‌چال {biome} {modifier}", "type": type_key, "modifier": modifier,
+        "id": dungeon_id, "index": index, "name_en": f"{modifier.title()} {biome.title()} {type_key.title()} #{index:04d}",
+        "name_fa": f"سیاه‌چال {biome} {modifier} شماره {index:04d}", "type": type_key, "modifier": modifier,
         "biome": biome, "tier": tier, "min_level": 2 + tier * 8 + index % 5,
         "energy_cost": 8 + tier * 4, "stages": stages,
         "mechanics": {
@@ -149,7 +153,10 @@ def item_by_id(item_id: str) -> dict | None:
             "relic": "reputation", "cloak": "evasion", "gloves": "accuracy",
             "belt": "hp"}[slot]
     return {
-        "id": item_id, "family": family, "material": material, "rank": RANKS[rank_index],
+        "id": item_id,
+        "name_en": f"{RANKS[rank_index].title()} {family.title()} {slot.title()} #{index:05d}",
+        "name_fa": f"{RANKS_FA[rank_index]} {FAMILIES_FA[n % 20]} {SLOTS_FA[(n // 2000) % 10]} شماره {index:05d}",
+        "family": family, "material": material, "rank": RANKS[rank_index],
         "rank_index": rank_index, "slot": slot, "level": level,
         "stats": {stat: int(base * multiplier) + level},
         "effect": ITEM_EFFECTS[(index - 1) % len(ITEM_EFFECTS)],
