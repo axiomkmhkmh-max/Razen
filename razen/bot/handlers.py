@@ -9,6 +9,8 @@ from razen.locales import en, fa
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
 from razen.services.players import PlayerService
+from razen.services.world_economy import WorldEconomyService
+from razen.data.world_economy import ITEM_NAMES, RECIPES, DUNGEONS, REGIONS
 
 router = Router()
 
@@ -23,7 +25,7 @@ def messages(locale: str) -> dict[str, str]:
 
 
 def build_text_router(players: PlayerService, grimoires: GrimoireService,
-                      game: GameplayService) -> TextRouter:
+                      game: GameplayService, world: WorldEconomyService) -> TextRouter:
     text_router = TextRouter()
 
     async def show_help(message: Message, locale: str) -> None:
@@ -126,6 +128,60 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             name=squad["name"], members=len(squad["members"]),
             reputation=squad.get("reputation", 0)))
 
+
+    async def inventory(message: Message, locale: str) -> None:
+        player, items = await world.inventory(message.from_user.id)
+        if player is None:
+            await message.answer(messages(locale)["profile_missing"])
+            return
+        lines = [messages(locale)["inventory_title"].format(gold=player.get("gold", 0))]
+        for key, quantity in sorted(items.items()):
+            if quantity > 0 and key in ITEM_NAMES:
+                lines.append(f"• {ITEM_NAMES[key][0 if locale == 'fa' else 1]} × {quantity}")
+        await message.answer("\\n".join(lines))
+
+    async def gather(message: Message, locale: str, region: str) -> None:
+        status, amount, player = await world.gather(message.from_user.id, region)
+        if status == "no_character":
+            await message.answer(messages(locale)["profile_missing"])
+            return
+        data = REGIONS[region]
+        resource = ITEM_NAMES[data["resource"]][0 if locale == "fa" else 1]
+        await message.answer(messages(locale)["gathered"].format(
+            region=data["fa" if locale == "fa" else "en"], resource=resource,
+            amount=amount, level=player["level"]))
+
+    async def dungeon(message: Message, locale: str, key: str) -> None:
+        status, result = await world.enter_dungeon(message.from_user.id, key)
+        if status == "no_character":
+            await message.answer(messages(locale)["profile_missing"])
+        elif status == "dungeon_cleared":
+            data = result["dungeon"]
+            await message.answer(messages(locale)["dungeon_cleared"].format(
+                dungeon=data["fa" if locale == "fa" else "en"],
+                xp=data["xp"], gold=data["gold"]))
+        else:
+            await message.answer(messages(locale)[status])
+
+    async def craft(message: Message, locale: str, key: str) -> None:
+        status, recipe = await world.craft(message.from_user.id, key)
+        if status == "crafted":
+            name = recipe["fa" if locale == "fa" else "en"]
+            await message.answer(messages(locale)["crafted"].format(item=name))
+        else:
+            await message.answer(messages(locale)[status])
+
+    async def market(message: Message, locale: str) -> None:
+        listings = await world.listings()
+        if not listings:
+            await message.answer(messages(locale)["market_empty"])
+            return
+        lines = [messages(locale)["market_title"]]
+        for listing in listings:
+            item = ITEM_NAMES.get(listing["item"], (listing["item"], listing["item"]))
+            lines.append(f"#{listing['_id']} — {item[0 if locale == 'fa' else 1]} × {listing['quantity']} — {listing['price']} gold")
+        await message.answer("\\n".join(lines))
+
     text_router.register("help", {"راهنما", "help"}, show_help)
     text_router.register("profile", {"دنیای من", "پروفایل من", "شخصیت من", "my world", "my profile"}, show_profile)
     text_router.register("begin", {"شروع ماجراجویی", "شروع بازی", "begin adventure", "start adventure"}, begin)
@@ -138,7 +194,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("explore", {"اکتشاف", "گشت‌وگذار", "explore"}, lambda m, l: explore(m, l, "central"))
     text_router.register("forest", {"جنگل زمرد", "emerald forest"}, lambda m, l: explore(m, l, "forest"))
     text_router.register("ruins", {"ویرانه‌های باستانی", "ancient ruins"}, lambda m, l: explore(m, l, "ruins"))
-    text_router.register("squad", {"جوخه من", "گروه من", "my squad"}, squad_status)
+    text_router.register("squad", {"جوخه من", "گروه من", "my squad"}, squad_status)\n    text_router.register("inventory", {"کیف من", "موجودی من", "inventory"}, inventory)\n    text_router.register("gather_central", {"جمع‌آوری قلمرو مرکزی", "gather central"}, lambda m, l: gather(m, l, "central"))\n    text_router.register("gather_forest", {"جمع‌آوری جنگل زمرد", "gather forest"}, lambda m, l: gather(m, l, "forest"))\n    text_router.register("gather_ruins", {"جمع‌آوری ویرانه‌ها", "gather ruins"}, lambda m, l: gather(m, l, "ruins"))\n    text_router.register("dungeon_forest", {"سیاه‌چال جنگل", "emerald trial"}, lambda m, l: dungeon(m, l, "emerald_trial"))\n    text_router.register("dungeon_vault", {"خزانه باستانی", "ancient vault"}, lambda m, l: dungeon(m, l, "ancient_vault"))\n    text_router.register("market", {"بازار", "market"}, market)
     return text_router
 
 
@@ -183,7 +239,7 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
                     hp=battle["player_hp"], enemy_hp=battle["enemy_hp"],
                     mana=battle["player_mana"]))
             return
-        create_prefix = "ساخت جوخه " if locale == "fa" else "create squad "
+        craft_prefix = "ساخت " if locale == "fa" else "craft "\n        if phrase.casefold().startswith(craft_prefix.casefold()):\n            await craft(message, locale, phrase[len(craft_prefix):].strip().casefold())\n            return\n        if phrase.casefold().startswith("sell "):\n            parts = phrase.split()\n            if len(parts) == 4 and parts[2].isdigit() and parts[3].isdigit():\n                ok = await world.list_item(message.from_user.id, parts[1], int(parts[2]), int(parts[3]))\n                await message.answer(messages(locale)["listing_created"] if ok else messages(locale)["listing_failed"])\n            else:\n                await message.answer(messages(locale)["listing_format"])\n            return\n        if phrase.casefold().startswith("خرید "):\n            ok = await world.buy(message.from_user.id, phrase[5:].strip())\n            await message.answer(messages(locale)["purchase_ok"] if ok else messages(locale)["purchase_failed"])\n            return\n        if phrase.casefold().startswith("buy "):\n            ok = await world.buy(message.from_user.id, phrase[4:].strip())\n            await message.answer(messages(locale)["purchase_ok"] if ok else messages(locale)["purchase_failed"])\n            return\n        create_prefix = "ساخت جوخه " if locale == "fa" else "create squad "
         join_prefix = "عضویت جوخه " if locale == "fa" else "join squad "
         if phrase.casefold().startswith(create_prefix.casefold()):
             created = await game.create_squad(message.from_user.id, phrase[len(create_prefix):])
