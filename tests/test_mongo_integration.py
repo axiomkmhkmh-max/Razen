@@ -37,3 +37,48 @@ async def test_coop_raid_persistence_and_role_round():
     finally:
         await client.drop_database(database.name)
         await client.close()
+
+
+
+@pytest.mark.asyncio
+async def test_coop_raid_concurrent_join_cap_and_actions():
+    uri = os.getenv("RAZEN_TEST_MONGODB_URI")
+    if not uri:
+        pytest.skip("RAZEN_TEST_MONGODB_URI is not configured")
+    client = AsyncMongoClient(uri, serverSelectionTimeoutMS=5000)
+    database = client[f"razen_stress_{uuid4().hex}"]
+    try:
+        await database["players"].insert_many(
+            [{"telegram_id": player_id, "level": 99} for player_id in range(201, 207)]
+        )
+        service = CoopRaidService(database)
+        await service.ensure_indexes()
+        status, raid = await service.create(201, "boss_0001")
+        assert status == "created"
+        raid_id = str(raid["_id"])
+
+        roles = ["healer", "striker", "support", "support", "tank"]
+        join_results = await __import__("asyncio").gather(*(
+            service.join(raid_id, player_id, role)
+            for player_id, role in zip(range(202, 207), roles, strict=True)
+        ))
+        assert sum(status == "joined" for status, _ in join_results) == 4
+        current = await database["coop_raids"].find_one({"_id": raid["_id"]})
+        assert len(current["members"]) == 5
+
+        actions = {
+            int(player_id): ("guard" if role == "tank" else
+                             "heal" if role == "healer" else
+                             "strike" if role == "striker" else "mark")
+            for player_id, role in current["members"].items()
+        }
+        await __import__("asyncio").gather(*(
+            service.act(raid_id, player_id, action)
+            for player_id, action in actions.items()
+        ))
+        after = await database["coop_raids"].find_one({"_id": raid["_id"]})
+        assert after["round"] == 1
+        assert after["boss_hp"] < raid["boss_hp"]
+    finally:
+        await client.drop_database(database.name)
+        await client.close()
