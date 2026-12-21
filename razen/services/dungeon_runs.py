@@ -91,7 +91,7 @@ class DungeonRunService:
                 boss=run["boss"], boss_hp=boss_hp,
                 player_hp=int(run["player_hp"]), player_mana=int(run["player_mana"]),
                 strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
-                action=action, turn=turn, spell=spell,
+                action=action, turn=turn, spell=spell, gear_effects=effects,
             )
             if result["message"] == "low_mana":
                 return "low_mana", run
