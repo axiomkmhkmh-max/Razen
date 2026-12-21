@@ -468,6 +468,12 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register_prefix("boss_spell", {"جادو روی باس", "boss cast"},
                                 lambda m, l, key: catalogue_boss_action(m, l, "spell", key.replace(" ", "_")))
     text_router.register_prefix("minigame_answer", {"پاسخ مینی‌گیم", "mini game answer"}, minigame_answer)
+    text_router.register("list_bosses_first", {"فهرست باس‌ها", "list bosses"},
+                         lambda m, l: show_catalogue_page(m, l, "boss"))
+    text_router.register("list_dungeons_first", {"فهرست دانجن‌ها", "list dungeons"},
+                         lambda m, l: show_catalogue_page(m, l, "dungeon"))
+    text_router.register("list_items_first", {"فهرست آیتم‌ها", "list items"},
+                         lambda m, l: show_catalogue_page(m, l, "item"))
     text_router.register_prefix("list_bosses", {"فهرست باس‌ها", "list bosses"},
                                 lambda m, l, page: show_catalogue_page(m, l, "boss", page))
     text_router.register_prefix("list_dungeons", {"فهرست دانجن‌ها", "list dungeons"},
