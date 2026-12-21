@@ -50,10 +50,12 @@ class BossFightService:
         if fight is None or player is None:
             return "no_fight", None
         spell = SPELLS.get(spell_key) if spell_key else None
-        if action == "spell":
-            if spell is None or spell["affinity"] != (player.get("grimoire") or {}).get("affinity") \
-                    or spell["level"] > int(player.get("level", 1)):
-                return "unknown_spell", fight
+        if action == "spell" and (
+            spell is None
+            or spell["affinity"] != (player.get("grimoire") or {}).get("affinity")
+            or spell["level"] > int(player.get("level", 1))
+        ):
+            return "unknown_spell", fight
         stats = player.get("stats", {})
         result = resolve_boss_round(
             boss=fight["boss"], boss_hp=int(fight["boss_hp"]),
