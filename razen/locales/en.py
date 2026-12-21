@@ -72,7 +72,7 @@ MESSAGES = {
     "listing_format": "Format: sell ITEM_KEY QUANTITY PRICE",
     "craft_help": "Craft with: craft mana_potion or craft reinforced_core",
     "purchase_ok": "Purchase completed.",
-    "purchase_failed": "Purchase failed; check the listing or your gold balance.",,
+    "purchase_failed": "Purchase failed; check the listing or your gold balance.",
 
     "no_character": "Create your character first.",
     "boss_missing": "The world boss is unavailable.",
@@ -90,7 +90,6 @@ MESSAGES = {
     "forged": "Equipment forged successfully.",
     "item_missing": "You do not own this item.",
     "equipped": "Equipment equipped successfully.",
-,
     "squad_rank_empty": "There are no squads to rank yet.",
     "squad_rank_title": "Magic Knight squad leaderboard",
     "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
