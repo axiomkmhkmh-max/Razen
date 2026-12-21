@@ -125,7 +125,7 @@ MESSAGES = {
     "catalogue_list_header": "{kind} catalogue | Page {page}/{pages} | Total: {total}",
     "catalogue_list_boss": "{id} — {name} | Level {level} | HP {hp} | ATK {attack}",
     "catalogue_list_dungeon": "{id} — {name} | Level {level} | Stages {stages} | {kind}",
-    "catalogue_list_item": "{id} — {rank} | {slot} | {family} | Effect: {effect}",
+    "catalogue_list_item": "{id} — {name} | {rank} | {slot} | {family} | Effect: {effect}",
     "catalogue_missing": "No catalogue entry matches that identifier.",
     "catalogue_boss": "Boss: {name}\\nLevel: {level} | HP: {hp} | ATK: {attack} | DEF: {defense}\\nAI style: {style}\\nAbilities:",
     "catalogue_dungeon": "Dungeon: {name}\\nEntry level: {level} | Stages: {stages} | Type: {kind}\\nHazard damage: {hazard}\\nRewards: {xp} XP / {gold} gold\\nFinal boss: {boss}\\nMechanics: {mechanics}",
