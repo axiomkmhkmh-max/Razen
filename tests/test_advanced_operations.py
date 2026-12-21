@@ -57,3 +57,50 @@ async def test_active_event_bonus_is_selected_by_event_key():
 
     assert await service._event_bonus("dungeon_rush") == 25
     assert await service._event_bonus("mana_surge") == 0
+
+
+class FakePlayerCollection:
+    def __init__(self):
+        self.documents = {
+            7: {"telegram_id": 7, "moderation": {"banned": True}},
+            8: {"telegram_id": 8, "moderation": {"banned": False}},
+        }
+
+    async def find_one(self, query, projection=None):
+        return self.documents.get(query["telegram_id"])
+
+    async def update_one(self, query, update):
+        class Result:
+            matched_count = 1 if query["telegram_id"] in self.documents else 0
+        target = self.documents.get(query["telegram_id"])
+        if target:
+            target.setdefault("moderation", {})["banned"] = update["$set"]["moderation.banned"]
+        return Result()
+
+
+@pytest.mark.asyncio
+async def test_moderation_checks_ban_state_and_admin_bypass():
+    repository = FakeOperationsRepository()
+    repository.players = FakePlayerCollection()
+    service = OperationsService(repository, {42})
+    assert await service.player_is_banned(7)
+    assert not await service.player_is_banned(8)
+    assert not await service.player_is_banned(42)
+
+
+@pytest.mark.asyncio
+async def test_admin_moderation_is_allowlisted_and_audited():
+    repository = FakeOperationsRepository()
+    repository.players = FakePlayerCollection()
+    service = OperationsService(repository, {42})
+    assert await service.admin_ban_player(42, 8, True) == "admin_updated"
+    assert await service.admin_ban_player(99, 7, False) == "admin_denied"
+    assert repository.players.documents[8]["moderation"]["banned"] is True
+    assert repository.audit[-1][2] == "denied"
+
+
+@pytest.mark.asyncio
+async def test_admin_grants_reject_unbounded_amounts():
+    service = OperationsService(FakeOperationsRepository(), {42})
+    assert await service.admin_grant_gold(42, 7, 0) == "admin_invalid_amount"
+    assert await service.admin_grant_item(42, 7, "item_0001", 100_001) == "admin_invalid_amount"
