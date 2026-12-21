@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from pymongo import ASCENDING, ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 from razen.domain.progression import calculate_progress, base_stats
 
@@ -69,10 +70,8 @@ class GameplayRepository:
             })
             await self.players.update_one({"telegram_id": leader_id}, {"$set": {"squad": normalized}})
             return True
-        except Exception as exc:
-            if exc.__class__.__name__ == "DuplicateKeyError":
-                return False
-            raise
+        except DuplicateKeyError:
+            return False
 
     async def join_squad(self, telegram_id: int, normalized: str) -> bool:
         squad = await self.squads.find_one_and_update(
