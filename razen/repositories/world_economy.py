@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+from bson import ObjectId
 from pymongo import ASCENDING, ReturnDocument
 
 
@@ -17,7 +18,18 @@ class WorldEconomyRepository:
         await self.market.create_index([("status", ASCENDING), ("created_at", ASCENDING)])
         await self.market.create_index([("seller_id", ASCENDING), ("status", ASCENDING)])
 
+    async def initialize_wallet(self, telegram_id: int) -> None:
+        await self.players.update_one(
+            {"telegram_id": telegram_id, "gold": {"$exists": False}},
+            {"$set": {"gold": 100}},
+        )
+        await self.players.update_one(
+            {"telegram_id": telegram_id, "energy": {"$exists": False}},
+            {"$set": {"energy": 100}},
+        )
+
     async def inventory_for(self, telegram_id: int) -> dict:
+        await self.initialize_wallet(telegram_id)
         doc = await self.inventory.find_one({"telegram_id": telegram_id}) or {}
         return doc.get("items", {})
 
@@ -26,8 +38,7 @@ class WorldEconomyRepository:
         if increments:
             await self.inventory.update_one(
                 {"telegram_id": telegram_id},
-                {"$setOnInsert": {"created_at": datetime.now(UTC)},
-                 "$inc": increments},
+                {"$setOnInsert": {"created_at": datetime.now(UTC)}, "$inc": increments},
                 upsert=True,
             )
 
@@ -39,16 +50,14 @@ class WorldEconomyRepository:
         return result.modified_count == 1
 
     async def credit_gold(self, telegram_id: int, amount: int) -> None:
+        await self.initialize_wallet(telegram_id)
         await self.players.update_one(
             {"telegram_id": telegram_id},
             {"$inc": {"gold": amount}, "$set": {"updated_at": datetime.now(UTC)}},
         )
 
     async def spend_gold(self, telegram_id: int, amount: int) -> bool:
-        await self.players.update_one(
-            {"telegram_id": telegram_id, "gold": {"$exists": False}},
-            {"$set": {"gold": 100}},
-        )
+        await self.initialize_wallet(telegram_id)
         result = await self.players.update_one(
             {"telegram_id": telegram_id, "gold": {"$gte": amount}},
             {"$inc": {"gold": -amount}, "$set": {"updated_at": datetime.now(UTC)}},
@@ -66,7 +75,7 @@ class WorldEconomyRepository:
         )
         return amount
 
-    async def complete_dungeon(self, telegram_id: int, dungeon: str, xp: int,
+    async def complete_dungeon(self, telegram_id: int, dungeon: str,
                                gold: int, drops: dict[str, int]) -> None:
         await self.add_items(telegram_id, drops)
         await self.credit_gold(telegram_id, gold)
@@ -87,8 +96,7 @@ class WorldEconomyRepository:
         })
         return str(result.inserted_id)
 
-    async def buy_listing(self, buyer_id: int, listing_id) -> bool:
-        from bson import ObjectId
+    async def buy_listing(self, buyer_id: int, listing_id: str) -> bool:
         try:
             object_id = ObjectId(listing_id)
         except Exception:
@@ -101,13 +109,16 @@ class WorldEconomyRepository:
         if listing is None:
             return False
         if not await self.spend_gold(buyer_id, int(listing["price"])):
-            await self.market.update_one({"_id": object_id, "status": "processing"},
-                                         {"$set": {"status": "active"}, "$unset": {"buyer_id": ""}})
+            await self.market.update_one(
+                {"_id": object_id, "status": "processing"},
+                {"$set": {"status": "active"}, "$unset": {"buyer_id": ""}},
+            )
             return False
         await self.credit_gold(int(listing["seller_id"]), int(listing["price"]))
         await self.add_items(buyer_id, {listing["item"]: int(listing["quantity"])})
-        await self.market.update_one({"_id": object_id, "status": "processing"},
-                                     {"$set": {"status": "sold"}})
+        await self.market.update_one(
+            {"_id": object_id, "status": "processing"}, {"$set": {"status": "sold"}}
+        )
         return True
 
     async def active_listings(self, limit: int = 10) -> list[dict]:
