@@ -3,8 +3,6 @@
 The catalogue is generated from stable identifiers; it does not allocate 20,000
 item documents at startup. Every generated entry has combat/economy metadata.
 """
-from __future__ import annotations
-
 
 RANKS = ("common", "uncommon", "rare", "epic", "legendary", "mythic", "relic", "royal", "ancient", "arcane")
 RANK_MULTIPLIERS = (1.0, 1.12, 1.28, 1.5, 1.85, 2.25, 2.8, 3.4, 4.1, 5.0)
