@@ -1,4 +1,5 @@
 """Player registration and profile application service."""
+
 import re
 import unicodedata
 
