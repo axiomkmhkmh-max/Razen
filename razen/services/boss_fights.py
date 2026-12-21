@@ -14,6 +14,7 @@ class BossFightService:
     def __init__(self, database):
         self.fights = database["boss_fights"]
         self.players = database["players"]
+        self.inventory = database["player_inventory"]
 
     async def ensure_indexes(self) -> None:
         await self.fights.create_index([("telegram_id", 1), ("status", 1)], unique=True, partialFilterExpression={"status": "active"})
@@ -96,10 +97,17 @@ class BossFightService:
         updated = await self.fights.find_one({"_id": fight["_id"]})
         if status == "defeated":
             reward_key = f"boss_fights.{fight['_id']}"
-            await self.players.update_one(
+            reward = await self.players.update_one(
                 {"telegram_id": telegram_id, reward_key: {"$ne": True}},
                 {"$inc": {"experience": int(fight["boss"]["reward_xp"]),
                           "gold": int(fight["boss"]["reward_gold"])},
                  "$set": {reward_key: True}},
             )
+            if reward.matched_count == 1:
+                await self.inventory.update_one(
+                    {"telegram_id": telegram_id},
+                    {"$setOnInsert": {"created_at": datetime.now(UTC)},
+                     "$inc": {f"items.{fight['boss']['drop_item']}": 1}},
+                    upsert=True,
+                )
         return status, updated
