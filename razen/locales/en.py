@@ -45,6 +45,9 @@ MESSAGES = {
         "list bosses 2 / list dungeons 2 / list items 2 — browse content pages\n"
         "inspect boss boss_0001 / inspect dungeon dungeon_0001 / inspect item item_0001\n"
         "start boss fight boss_0001 / boss strike / boss guard / boss dodge / boss cast fire_bolt\n"
+        "create raid boss_0001 / join raid RAID_ID healer / raid action RAID_ID strike — cooperative raid\n"
+        "choose path left / middle / right — branching dungeon decision\n"
+        "admin maintenance on/off / set level ID LEVEL / broadcast TEXT — admin tools\n"
         "help — show this message"
     ),
     "name_invalid": "Your name must be between 2 and 24 characters. Try another name.",
