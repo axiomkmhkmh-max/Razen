@@ -9,6 +9,7 @@ from pymongo import AsyncMongoClient
 from razen.bot.handlers import register_text_handlers
 from razen.config import get_settings
 from razen.repositories.players import PlayerRepository
+from razen.services.grimoires import GrimoireService
 from razen.services.players import PlayerService
 
 
@@ -23,7 +24,7 @@ async def main() -> None:
 
     bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher()
-    register_text_handlers(dispatcher, PlayerService(players))
+    register_text_handlers(dispatcher, PlayerService(players), GrimoireService(players))
 
     try:
         await dispatcher.start_polling(bot)
