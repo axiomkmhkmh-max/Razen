@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from razen.data.content_catalog import RANK_MULTIPLIERS
+
 ROLES = {"tank", "healer", "striker", "support"}
 ROLE_FA = {"tank": "تانک", "healer": "درمانگر", "striker": "مهاجم", "support": "پشتیبان"}
 BRANCHES = {
@@ -48,6 +50,7 @@ class RaidResolution:
     healing: int
     shield: int
     threat: int
+    incoming_damage: int
 
 
 def resolve_raid_round(actions: dict[str, str], members: dict[str, str],
@@ -67,8 +70,12 @@ def resolve_raid_round(actions: dict[str, str], members: dict[str, str],
         elif action == "mark" and role == "support":
             damage += 10
             threat += 1
+    total_shield = min(100, shield + new_shield)
+    boss_pressure = max(0, 18 + len(members) * 4 - threat)
+    incoming = max(0, boss_pressure - total_shield)
+    remaining_shield = max(0, total_shield - boss_pressure)
     return RaidResolution(min(max(0, boss_hp), damage), min(100, healing),
-                          min(100, shield + new_shield), threat)
+                          remaining_shield, threat, incoming)
 
 
 def item_power_budget(item: dict) -> int:
@@ -78,7 +85,9 @@ def item_power_budget(item: dict) -> int:
         (stats.get("strength", 0), 2), (stats.get("defense", 0), 2),
         (stats.get("hp", 0), 0.25), (stats.get("mana", 0), 0.2),
         (stats.get("speed", 0), 2), (stats.get("magic_power", 0), 2),
+        (stats.get("critical", 0), 1.6), (stats.get("evasion", 0), 1.4),
+        (stats.get("accuracy", 0), 1.4), (stats.get("reputation", 0), 0.4),
     ))
     utility = max(0, int(item.get("effect_power", 0))) * 1.5
-    rank = max(1, int(item.get("rank_index", 1)))
-    return round((raw + utility) / rank, 2)
+    rank = min(9, max(0, int(item.get("rank_index", 0))))
+    return round((raw + utility) / RANK_MULTIPLIERS[rank], 2)

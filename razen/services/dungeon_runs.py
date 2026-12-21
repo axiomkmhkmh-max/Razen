@@ -8,6 +8,7 @@ from razen.data.endgame import EQUIPMENT
 from razen.data.spells import SPELLS
 from razen.domain.boss_combat import resolve_boss_round
 from razen.domain.combat import resolve_turn
+from razen.domain.coop import choose_branch
 from razen.domain.dungeon_mechanics import apply_stage_mechanic, build_stage_profile
 from razen.domain.operations import equipment_bonuses, equipped_item_effects
 
@@ -55,6 +56,8 @@ class DungeonRunService:
             "boss_hp": boss["hp"], "boss_phase": False,
             "player_hp": int(stats.get("hp", 100)), "player_mana": int(stats.get("mana", 100)),
             "turn": 0, "revision": 0, "status": "active",
+            "branch_node": "sealed_hall" if data["type"] in {"labyrinth", "puzzle"} else None,
+            "branch_history": [], "branch_modifier": None,
             "created_at": datetime.now(UTC), "updated_at": datetime.now(UTC),
         }
         try:
@@ -163,7 +166,7 @@ class DungeonRunService:
             reward = await self.players.update_one(
                 {"telegram_id": telegram_id, reward_key: {"$ne": True}},
                 {"$inc": {"experience": int(run["dungeon"]["reward_xp"]),
-                          "gold": int(run["dungeon"]["reward_gold"])},
+                          "gold": int(run["dungeon"]["reward_gold"] * run.get("branch_reward_multiplier", 1.0))},
                  "$set": {reward_key: True}},
             )
             if reward.matched_count == 1:
@@ -175,6 +178,42 @@ class DungeonRunService:
                     upsert=True,
                 )
         return status, updated
+
+
+    async def choose_path(self, telegram_id: int, choice: str) -> tuple[str, dict | None]:
+        """Persist a single branching decision for a labyrinth/puzzle dungeon."""
+        run = await self.runs.find_one({"telegram_id": telegram_id, "status": "active"})
+        if run is None:
+            return "no_run", None
+        node = run.get("branch_node")
+        if not node:
+            return "branch_unavailable", run
+        outcome = choose_branch("ancient_vault", node, choice.strip().casefold())
+        if outcome is None:
+            return "branch_invalid", run
+        history = list(run.get("branch_history", []))
+        history.append({"node": node, "choice": choice.strip().casefold(),
+                        "modifier": outcome["modifier"]})
+        current_hp = int(run.get("player_hp", 100))
+        current_mana = int(run.get("player_mana", 100))
+        modifier = outcome["modifier"]
+        hp_bonus = 14 if modifier == "ward" else (-8 if modifier == "attrition" else 0)
+        mana_bonus = 18 if modifier == "cache" else 0
+        reward_multiplier = 1.2 if modifier in {"cache", "risk"} else 1.0
+        updated = await self.runs.find_one_and_update(
+            {"_id": run["_id"], "revision": int(run.get("revision", 0)),
+             "status": "active", "branch_node": node},
+            {"$set": {"branch_node": outcome["node"], "branch_modifier": modifier,
+                      "branch_history": history,
+                      "player_hp": max(1, min(100, current_hp + hp_bonus)),
+                      "player_mana": min(100, current_mana + mana_bonus),
+                      "branch_reward_multiplier": reward_multiplier,
+                      "updated_at": datetime.now(UTC)},
+             "$inc": {"revision": 1}},
+        )
+        if updated is None:
+            return "battle_conflict", None
+        return "branch_chosen", await self.runs.find_one({"_id": run["_id"]})
 
     async def status(self, telegram_id: int) -> dict | None:
         return await self.runs.find_one({"telegram_id": telegram_id, "status": "active"})

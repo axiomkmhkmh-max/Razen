@@ -1,6 +1,28 @@
 """Persian player-facing strings."""
 
 MESSAGES = {
+    "coop_dungeon_created": "دانجن گروهی ساخته شد: {run_id}\nدانجن: {dungeon}\nمراحل: {stages} | انرژی مصرفی: {energy}\nبرای ورود: عضویت دانجن گروهی {run_id} healer",
+    "coop_dungeon_join_format": "قالب: عضویت دانجن گروهی RUN_ID ROLE",
+    "coop_dungeon_joined": "به دانجن گروهی {run_id} پیوستی. اعضا: {members}/5",
+    "coop_dungeon_action_format": "قالب: حرکت دانجن گروهی RUN_ID strike|guard|heal|mark",
+    "coop_dungeon_progress": "پیشروی دانجن گروهی\nمرحله: {stage}/{stages} | نوع: {phase}\nجان موج: {stage_hp} | جان باس: {boss_hp}\nسلامت گروه: {party_hp}",
+    "coop_dungeon_cleared": "دانجن گروهی پاک‌سازی شد! هر عضو واجد شرایط {xp} تجربه و {gold} طلا می‌گیرد. ماده: {material}",
+    "coop_dungeon_lost": "گروه در دانجن شکست خورد؛ این دور به پایان رسید.",
+    "coop_dungeon_failed": "عملیات دانجن گروهی انجام نشد؛ شناسه، نقش یا وضعیت گروه را بررسی کن.",
+
+    "raid_created": "رید ساخته شد: {raid_id}\nباس: {boss}\nبرای ورود: عضویت رید {raid_id} healer",
+    "raid_create_failed": "ساخت رید انجام نشد؛ شناسه باس یا شخصیت را بررسی کن.",
+    "raid_join_format": "قالب: عضویت رید RAID_ID ROLE (tank/healer/striker/support)",
+    "raid_joined": "به رید {raid_id} پیوستی. اعضا: {members}/5",
+    "raid_join_failed": "عضویت ممکن نیست؛ رید بسته، پر یا شناسه نقش نامعتبر است.",
+    "raid_action_format": "قالب: حرکت رید RAID_ID strike|guard|heal|mark",
+    "raid_action_result": "وضعیت رید | دور {round}\nجان باس: {boss_hp}\nسلامت گروه: {party_hp}\nاعضا: {members}",
+    "raid_cleared": "پیروزی در Raid! هر عضو واجد شرایط {xp} تجربه و {gold} طلا می‌گیرد. آیتم: {drop}",
+    "raid_action_failed": "حرکت رید ثبت نشد؛ عضویت، شناسه و حرکت را بررسی کن.",
+    "dungeon_branch_chosen": "مسیر انتخاب شد. گره بعدی: {node}\nاثر مسیر: {modifier}",
+    "branch_unavailable": "این دانجن مسیر شاخه‌ای فعالی ندارد.",
+    "branch_invalid": "این انتخاب در گره فعلی معتبر نیست.",
+
     "welcome": "به RAZEN خوش آمدی. برای آغاز، عبارت «شروع ماجراجویی» را بفرست.",
     "registration_name": "برای ساخت شخصیت، نامی برای جادوگرت بفرست.",
     "registration_complete": "شخصیتت ساخته شد. برای دیدن اطلاعاتت بنویس «دنیای من». سپس «مراسم گریمور» را آغاز کن.",
@@ -33,6 +55,10 @@ MESSAGES = {
         "فهرست باس‌ها 2 / فهرست دانجن‌ها 2 / فهرست آیتم‌ها 2 — مرور صفحات محتوا\n"
         "مشخصات باس boss_0001 / مشخصات سیاه‌چال dungeon_0001 / مشخصات آیتم item_0001\n"
         "شروع نبرد باس boss_0001 / ضربه به باس / دفاع در برابر باس / جا خالی از باس / جادو روی باس fire_bolt\n"
+        "ساخت رید boss_0001 / عضویت رید RAID_ID healer / حرکت رید RAID_ID strike — رید گروهی\n"
+        "ساخت دانجن گروهی dungeon_0008 / عضویت دانجن گروهی RUN_ID healer / حرکت دانجن گروهی RUN_ID strike / وضعیت دانجن گروهی RUN_ID\n"
+        "انتخاب مسیر left / middle / right — انتخاب مسیر دانجن شاخه‌ای\n"
+        "مدیریت تعمیرات روشن یا خاموش / تنظیم سطح ID LEVEL / اعلان همگانی متن — ابزار مدیر\n"
         "راهنما — نمایش این پیام"
     ),
     "name_invalid": "نام باید بین ۲ تا ۲۴ نویسه باشد. نام دیگری بفرست.",
@@ -135,5 +161,8 @@ MESSAGES = {
     "admin_invalid_amount": "شناسه یا مقدار واردشده معتبر نیست.",
     "equipment_title": "تجهیزات فعال شخصیت:",
     "equipment_empty": "هنوز هیچ تجهیزاتی فعال نکرده‌ای.",
+    "broadcast_result": "اعلان همگانی ارسال شد: {sent} از {total} حساب.",
+    "maintenance_active": "جهان بازی موقتاً در حالت تعمیرات است؛ کمی بعد بازگرد.",
+    "maintenance_format": "قالب: مدیریت تعمیرات روشن یا مدیریت تعمیرات خاموش",
     "admin_status": "مرکز مدیریت RAZEN\\nبازیکنان: {players}\\nباس‌های فعال: {bosses}\\nرویدادهای فعال: {events}\\nگزارش‌های ثبت‌شده: {audits}",
 }

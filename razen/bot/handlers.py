@@ -16,6 +16,8 @@ from razen.data.world_economy import ITEM_NAMES, REGIONS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
 from razen.services.boss_fights import BossFightService
+from razen.services.coop_dungeons import CoopDungeonService
+from razen.services.coop_raids import CoopRaidService
 from razen.services.dungeon_runs import DungeonRunService
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
@@ -37,7 +39,7 @@ def messages(locale: str) -> dict[str, str]:
 
 
 def build_text_router(players: PlayerService, grimoires: GrimoireService,
-                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService) -> TextRouter:
+                      game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService, coop_raids: CoopRaidService, coop_dungeons: CoopDungeonService) -> TextRouter:
     text_router = TextRouter()
 
     async def show_help(message: Message, locale: str) -> None:
@@ -264,6 +266,126 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
 
 
 
+
+    async def create_coop_dungeon(message: Message, locale: str, dungeon_id: str) -> None:
+        status, run = await coop_dungeons.create(message.from_user.id, dungeon_id.strip())
+        if status == "created":
+            await message.answer(messages(locale)["coop_dungeon_created"].format(
+                run_id=str(run["_id"]), dungeon=dungeon_id.strip(),
+                stages=run["stages"], energy=run["dungeon"]["energy_cost"]))
+        else:
+            await message.answer(messages(locale).get(status, messages(locale)["coop_dungeon_failed"]))
+
+    async def join_coop_dungeon(message: Message, locale: str, payload: str) -> None:
+        parts = payload.split()
+        if len(parts) != 2:
+            await message.answer(messages(locale)["coop_dungeon_join_format"])
+            return
+        status, run = await coop_dungeons.join(parts[0], message.from_user.id, parts[1].casefold())
+        if status == "joined" and run:
+            await message.answer(messages(locale)["coop_dungeon_joined"].format(
+                run_id=str(run["_id"]), members=len(run["members"])))
+        else:
+            await message.answer(messages(locale)["coop_dungeon_failed"])
+
+    async def coop_dungeon_action(message: Message, locale: str, payload: str) -> None:
+        parts = payload.split()
+        if len(parts) != 2:
+            await message.answer(messages(locale)["coop_dungeon_action_format"])
+            return
+        status, run = await coop_dungeons.act(parts[0], message.from_user.id, parts[1].casefold())
+        if status in {"action_saved", "round_resolved"} and run:
+            if run["status"] == "cleared":
+                await message.answer(messages(locale)["coop_dungeon_cleared"].format(
+                    xp=run["dungeon"]["reward_xp"], gold=run["dungeon"]["reward_gold"],
+                    material=run["dungeon"]["reward_material"]))
+            elif run["status"] == "lost":
+                await message.answer(messages(locale)["coop_dungeon_lost"])
+            else:
+                await message.answer(messages(locale)["coop_dungeon_progress"].format(
+                    stage=run["stage"], stages=run["stages"], stage_hp=run["stage_hp"],
+                    boss_hp=run["boss_hp"], party_hp=run["party_hp"],
+                    phase="boss" if run["boss_phase"] else "wave"))
+        else:
+            await message.answer(messages(locale)["coop_dungeon_failed"])
+
+    async def coop_dungeon_status(message: Message, locale: str, run_id: str) -> None:
+        run = await coop_dungeons.status(run_id.strip(), message.from_user.id)
+        if run is None:
+            await message.answer(messages(locale)["coop_dungeon_failed"])
+        elif run["status"] == "cleared":
+            await message.answer(messages(locale)["coop_dungeon_cleared"].format(
+                xp=run["dungeon"]["reward_xp"], gold=run["dungeon"]["reward_gold"],
+                material=run["dungeon"]["reward_material"]))
+        elif run["status"] == "lost":
+            await message.answer(messages(locale)["coop_dungeon_lost"])
+        else:
+            await message.answer(messages(locale)["coop_dungeon_progress"].format(
+                stage=run["stage"], stages=run["stages"], stage_hp=run["stage_hp"],
+                boss_hp=run["boss_hp"], party_hp=run["party_hp"],
+                phase="boss" if run["boss_phase"] else "wave"))
+
+    async def create_raid(message: Message, locale: str, boss_id: str) -> None:
+        status, raid = await coop_raids.create(message.from_user.id, boss_id.strip())
+        if status == "created":
+            await message.answer(messages(locale)["raid_created"].format(
+                raid_id=str(raid["_id"]), boss=boss_id.strip()))
+        else:
+            await message.answer(messages(locale)["raid_create_failed"])
+
+    async def join_raid(message: Message, locale: str, payload: str) -> None:
+        parts = payload.split()
+        if len(parts) != 2:
+            await message.answer(messages(locale)["raid_join_format"])
+            return
+        status, raid = await coop_raids.join(parts[0], message.from_user.id, parts[1].casefold())
+        if status == "joined" and raid:
+            await message.answer(messages(locale)["raid_joined"].format(
+                raid_id=str(raid["_id"]), members=len(raid["members"])))
+        else:
+            await message.answer(messages(locale)["raid_join_failed"])
+
+    async def raid_action(message: Message, locale: str, payload: str) -> None:
+        parts = payload.split()
+        if len(parts) != 2:
+            await message.answer(messages(locale)["raid_action_format"])
+            return
+        status, raid = await coop_raids.act(parts[0], message.from_user.id, parts[1].casefold())
+        if status in {"action_saved", "round_resolved"} and raid:
+            if raid["status"] == "cleared":
+                await message.answer(messages(locale)["raid_cleared"].format(
+                    xp=raid["boss"].get("reward_xp", 0),
+                    gold=raid["boss"].get("reward_gold", 0),
+                    drop=raid["boss"].get("drop_item", "—")))
+            else:
+                await message.answer(messages(locale)["raid_action_result"].format(
+                    round=raid["round"], boss_hp=raid["boss_hp"],
+                    party_hp=raid["party_hp"], members=len(raid["members"])))
+        else:
+            await message.answer(messages(locale)["raid_action_failed"])
+
+    async def raid_status(message: Message, locale: str, raid_id: str) -> None:
+        raid = await coop_raids.status(raid_id.strip(), message.from_user.id)
+        if raid is None:
+            await message.answer(messages(locale)["raid_action_failed"])
+            return
+        if raid["status"] == "cleared":
+            await message.answer(messages(locale)["raid_cleared"].format(
+                xp=raid["boss"].get("reward_xp", 0),
+                gold=raid["boss"].get("reward_gold", 0),
+                drop=raid["boss"].get("drop_item", "—")))
+            return
+        await message.answer(messages(locale)["raid_action_result"].format(
+            round=raid["round"], boss_hp=raid["boss_hp"],
+            party_hp=raid["party_hp"], members=len(raid["members"])))
+
+    async def choose_dungeon_path(message: Message, locale: str, choice: str) -> None:
+        status, run = await dungeon_runs.choose_path(message.from_user.id, choice)
+        if status == "branch_chosen" and run:
+            await message.answer(messages(locale)["dungeon_branch_chosen"].format(
+                node=run.get("branch_node", "—"), modifier=run.get("branch_modifier", "—")))
+        else:
+            await message.answer(messages(locale)[status])
 
     async def start_catalogue_dungeon(message: Message, locale: str, dungeon_id: str) -> None:
         status, run = await dungeon_runs.start(message.from_user.id, dungeon_id)
@@ -508,6 +630,15 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("boss_dodge", {"جا خالی از باس", "boss dodge"},
                          lambda m, l: catalogue_boss_action(m, l, "dodge"))
     text_router.register_prefix("dungeon_start", {"شروع دانجن", "start dungeon"}, start_catalogue_dungeon)
+    text_router.register_prefix("coop_dungeon_create", {"ساخت دانجن گروهی", "create coop dungeon"}, create_coop_dungeon)
+    text_router.register_prefix("coop_dungeon_join", {"عضویت دانجن گروهی", "join coop dungeon"}, join_coop_dungeon)
+    text_router.register_prefix("coop_dungeon_action", {"حرکت دانجن گروهی", "coop dungeon action"}, coop_dungeon_action)
+    text_router.register_prefix("coop_dungeon_status", {"وضعیت دانجن گروهی", "coop dungeon status"}, coop_dungeon_status)
+    text_router.register_prefix("raid_create", {"ساخت رید", "create raid"}, create_raid)
+    text_router.register_prefix("raid_join", {"عضویت رید", "join raid"}, join_raid)
+    text_router.register_prefix("raid_action", {"حرکت رید", "raid action"}, raid_action)
+    text_router.register_prefix("raid_status", {"وضعیت رید", "raid status"}, raid_status)
+    text_router.register_prefix("dungeon_path", {"انتخاب مسیر", "choose path"}, choose_dungeon_path)
     text_router.register_prefix("dungeon_spell", {"جادو در دانجن", "dungeon cast"},
                                 lambda m, l, key: catalogue_dungeon_action(m, l, "spell", key.replace(" ", "_")))
     text_router.register_prefix("boss_start", {"شروع نبرد باس", "start boss fight"}, start_catalogue_boss)
@@ -541,14 +672,17 @@ async def start_handler(message: Message) -> None:
 
 
 def register_text_handlers(dispatcher, players: PlayerService, grimoires: GrimoireService,
-                           game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService) -> None:
-    text_router = build_text_router(players, grimoires, game, world, operations, mini_games, boss_fights, dungeon_runs)
+                           game: GameplayService, world: WorldEconomyService, operations: OperationsService, mini_games: MiniGameService, boss_fights: BossFightService, dungeon_runs: DungeonRunService, coop_raids: CoopRaidService, coop_dungeons: CoopDungeonService) -> None:
+    text_router = build_text_router(players, grimoires, game, world, operations, mini_games, boss_fights, dungeon_runs, coop_raids, coop_dungeons)
 
     @router.message()
     async def text_handler(message: Message) -> None:
         if not message.text or message.text.startswith("/"):
             return
         locale = locale_for(message.from_user.language_code, "fa")
+        if await operations.maintenance_enabled() and not operations.is_admin(message.from_user.id):
+            await message.answer(messages(locale)["maintenance_active"])
+            return
         if await operations.player_is_banned(message.from_user.id):
             await message.answer(messages(locale)["player_banned"])
             return
@@ -560,6 +694,39 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             return
 
         phrase = message.text.strip()
+        level_prefix = "تنظیم سطح " if locale == "fa" else "set level "
+        if phrase.casefold().startswith(level_prefix.casefold()):
+            parts = phrase[len(level_prefix):].split()
+            if len(parts) != 2 or not all(part.isdigit() for part in parts):
+                await message.answer(messages(locale)["admin_invalid_amount"])
+            else:
+                result = await operations.admin_set_level(
+                    message.from_user.id, int(parts[0]), int(parts[1])
+                )
+                await message.answer(messages(locale)[result])
+            return
+        broadcast_prefix = "اعلان همگانی " if locale == "fa" else "broadcast "
+        if phrase.casefold().startswith(broadcast_prefix.casefold()):
+            result = await operations.admin_broadcast(
+                message.from_user.id, phrase[len(broadcast_prefix):]
+            )
+            if result.startswith("broadcast:"):
+                _, sent, total = result.split(":")
+                await message.answer(messages(locale)["broadcast_result"].format(
+                    sent=sent, total=total))
+            else:
+                await message.answer(messages(locale)[result])
+            return
+        maintenance_prefix = "مدیریت تعمیرات " if locale == "fa" else "admin maintenance "
+        if phrase.casefold().startswith(maintenance_prefix.casefold()):
+            value = phrase[len(maintenance_prefix):].strip().casefold()
+            if value not in {"on", "off", "روشن", "خاموش"}:
+                await message.answer(messages(locale)["maintenance_format"])
+            else:
+                enabled = value in {"on", "روشن"}
+                result = await operations.set_maintenance(message.from_user.id, enabled)
+                await message.answer(messages(locale)[result])
+            return
         prefix_match = text_router.resolve_prefix(phrase)
         if prefix_match is not None:
             prefix_route, remainder = prefix_match

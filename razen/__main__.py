@@ -13,6 +13,8 @@ from razen.repositories.operations import OperationsRepository
 from razen.repositories.players import PlayerRepository
 from razen.repositories.world_economy import WorldEconomyRepository
 from razen.services.boss_fights import BossFightService
+from razen.services.coop_dungeons import CoopDungeonService
+from razen.services.coop_raids import CoopRaidService
 from razen.services.dungeon_runs import DungeonRunService
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
@@ -43,6 +45,10 @@ async def main() -> None:
     await boss_fights.ensure_indexes()
     dungeon_runs = DungeonRunService(database)
     await dungeon_runs.ensure_indexes()
+    coop_raids = CoopRaidService(database)
+    await coop_raids.ensure_indexes()
+    coop_dungeons = CoopDungeonService(database)
+    await coop_dungeons.ensure_indexes()
 
     operations = OperationsService(
         operations_repository, settings.admin_id_set,
@@ -53,10 +59,15 @@ async def main() -> None:
     dispatcher = Dispatcher()
     register_text_handlers(
         dispatcher, PlayerService(players), GrimoireService(players), gameplay,
-        world, operations, mini_games, boss_fights, dungeon_runs
+        world, operations, mini_games, boss_fights, dungeon_runs, coop_raids, coop_dungeons
     )
 
     try:
+        await client.admin.command("ping")
+        identity = await bot.get_me()
+        logging.getLogger(__name__).info(
+            "RAZEN startup checks passed: mongo=ok telegram_bot_id=%s", identity.id
+        )
         await dispatcher.start_polling(bot)
     finally:
         await bot.session.close()

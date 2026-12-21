@@ -1,6 +1,28 @@
 """English player-facing strings."""
 
 MESSAGES = {
+    "coop_dungeon_created": "Co-op dungeon created: {run_id}\nDungeon: {dungeon}\nStages: {stages} | Energy: {energy}\nJoin with: join coop dungeon {run_id} healer",
+    "coop_dungeon_join_format": "Format: join coop dungeon RUN_ID ROLE",
+    "coop_dungeon_joined": "Joined co-op dungeon {run_id}. Members: {members}/5",
+    "coop_dungeon_action_format": "Format: coop dungeon action RUN_ID strike|guard|heal|mark",
+    "coop_dungeon_progress": "Co-op dungeon progress\nStage: {stage}/{stages} | Phase: {phase}\nWave HP: {stage_hp} | Boss HP: {boss_hp}\nParty health: {party_hp}",
+    "coop_dungeon_cleared": "Co-op dungeon cleared! Each eligible member receives {xp} XP and {gold} gold. Material: {material}",
+    "coop_dungeon_lost": "The party was defeated in the co-op dungeon.",
+    "coop_dungeon_failed": "Co-op dungeon action failed; check the ID, role or party state.",
+
+    "raid_created": "Raid created: {raid_id}\nBoss: {boss}\nJoin with: join raid {raid_id} healer",
+    "raid_create_failed": "Could not create the raid. Check the boss ID and character.",
+    "raid_join_format": "Format: join raid RAID_ID ROLE (tank/healer/striker/support)",
+    "raid_joined": "Joined raid {raid_id}. Members: {members}/5",
+    "raid_join_failed": "Could not join; raid may be closed/full or role invalid.",
+    "raid_action_format": "Format: raid action RAID_ID strike|guard|heal|mark",
+    "raid_action_result": "Raid status | Round {round}\nBoss HP: {boss_hp}\nParty health: {party_hp}\nMembers: {members}",
+    "raid_cleared": "Raid cleared! Each eligible member receives {xp} XP and {gold} gold. Drop: {drop}",
+    "raid_action_failed": "Raid action failed. Check membership, ID and action.",
+    "dungeon_branch_chosen": "Path selected. Next node: {node}\nPath effect: {modifier}",
+    "branch_unavailable": "This dungeon has no active branching path.",
+    "branch_invalid": "That choice is not valid at the current node.",
+
     "welcome": "Welcome to RAZEN. Send “begin adventure” to create your character.",
     "registration_name": "Choose a name for your mage.",
     "registration_complete": "Your character is ready. Send “my world”, then begin the grimoire ceremony.",
@@ -33,6 +55,10 @@ MESSAGES = {
         "list bosses 2 / list dungeons 2 / list items 2 — browse content pages\n"
         "inspect boss boss_0001 / inspect dungeon dungeon_0001 / inspect item item_0001\n"
         "start boss fight boss_0001 / boss strike / boss guard / boss dodge / boss cast fire_bolt\n"
+        "create raid boss_0001 / join raid RAID_ID healer / raid action RAID_ID strike — cooperative raid\n"
+        "create coop dungeon dungeon_0008 / join coop dungeon RUN_ID healer / coop dungeon action RUN_ID strike / coop dungeon status RUN_ID\n"
+        "choose path left / middle / right — branching dungeon decision\n"
+        "admin maintenance on/off / set level ID LEVEL / broadcast TEXT — admin tools\n"
         "help — show this message"
     ),
     "name_invalid": "Your name must be between 2 and 24 characters. Try another name.",
@@ -135,5 +161,8 @@ MESSAGES = {
     "admin_invalid_amount": "The supplied identifier or amount is invalid.",
     "equipment_title": "Currently equipped gear:",
     "equipment_empty": "No equipment is currently equipped.",
+    "broadcast_result": "Broadcast delivered to {sent} of {total} accounts.",
+    "maintenance_active": "The game world is temporarily under maintenance. Please try again later.",
+    "maintenance_format": "Format: admin maintenance on or admin maintenance off",
     "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
 }

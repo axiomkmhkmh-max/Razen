@@ -1,5 +1,6 @@
 """Application services for seven advanced RAZEN systems."""
 
+import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
 
@@ -150,6 +151,69 @@ class OperationsService:
         await self.repo.audit_action(telegram_id, "admin_world_status", "success")
         return True, {"event": await self.active_event(), "metrics": await self.repo.admin_metrics()}
 
+
+    async def admin_set_level(self, actor_id: int, target_id: int, level: int) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_set_level", "denied",
+                                         {"target": target_id})
+            return "admin_denied"
+        if not 1 <= level <= 500:
+            return "admin_invalid_amount"
+        if not await self.repo.set_player_level(target_id, level):
+            return "no_character"
+        await self.repo.audit_action(actor_id, "admin_set_level", "success",
+                                     {"target": target_id, "level": level})
+        await self._notify("set_level", "success",
+                           f"admin={actor_id} target={target_id} level={level}")
+        return "admin_updated"
+
+    async def admin_broadcast(self, actor_id: int, text: str) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_broadcast", "denied")
+            return "admin_denied"
+        if self.bot is None or not text.strip() or len(text) > 3000:
+            return "admin_invalid_amount"
+        ids = await self.repo.player_ids()
+        semaphore = asyncio.Semaphore(10)
+        send_lock = asyncio.Lock()
+        loop = asyncio.get_running_loop()
+        next_send = [loop.time()]
+        sent = 0
+
+        async def deliver(player_id: int) -> None:
+            nonlocal sent
+            async with semaphore:
+                async with send_lock:
+                    delay = next_send[0] - loop.time()
+                    if delay > 0:
+                        await asyncio.sleep(delay)
+                    next_send[0] = loop.time() + 0.05
+                try:
+                    await self.bot.send_message(player_id, text.strip())
+                    sent += 1
+                except Exception:
+                    logging.getLogger(__name__).exception(
+                        "RAZEN broadcast delivery failed for player %s", player_id
+                    )
+
+        await asyncio.gather(*(deliver(player_id) for player_id in ids))
+        await self.repo.audit_action(actor_id, "admin_broadcast", "success",
+                                     {"target_count": len(ids), "sent": sent})
+        await self._notify("broadcast", "completed", f"admin={actor_id} sent={sent}/{len(ids)}")
+        return f"broadcast:{sent}:{len(ids)}"
+
+    async def set_maintenance(self, actor_id: int, enabled: bool) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "maintenance", "denied")
+            return "admin_denied"
+        await self.repo.set_world_setting("maintenance", bool(enabled))
+        await self.repo.audit_action(actor_id, "maintenance", "enabled" if enabled else "disabled")
+        await self._notify("maintenance", "enabled" if enabled else "disabled",
+                           f"admin={actor_id}")
+        return "admin_updated"
+
+    async def maintenance_enabled(self) -> bool:
+        return bool(await self.repo.get_world_setting("maintenance", False))
 
     async def player_is_banned(self, telegram_id: int) -> bool:
         if self.is_admin(telegram_id):
