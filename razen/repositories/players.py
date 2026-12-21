@@ -1,6 +1,6 @@
 """MongoDB repositories for players and resumable registration sessions."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError
@@ -26,7 +26,7 @@ class PlayerRepository:
         ) is not None
 
     async def begin_registration(self, telegram_id: int, locale: str) -> None:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         await self.registrations.update_one(
             {"telegram_id": telegram_id},
             {"$set": {
@@ -46,7 +46,7 @@ class PlayerRepository:
         await self.registrations.delete_one({"telegram_id": telegram_id})
 
     async def create(self, telegram_id: int, name: str, normalized_name: str, locale: str) -> bool:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         document = {
             "telegram_id": telegram_id,
             "name": name,
@@ -67,7 +67,7 @@ class PlayerRepository:
             return False
 
     async def set_grimoire_if_empty(self, telegram_id: int, grimoire: dict) -> bool:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         result = await self.collection.update_one(
             {"telegram_id": telegram_id, "grimoire": None},
             {"$set": {"grimoire": grimoire, "updated_at": now}},
