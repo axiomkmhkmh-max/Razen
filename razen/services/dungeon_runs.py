@@ -7,7 +7,7 @@ from razen.data.content_catalog import boss_by_id, dungeon_by_id
 from razen.data.endgame import EQUIPMENT
 from razen.data.spells import SPELLS
 from razen.domain.boss_combat import resolve_boss_round
-from razen.domain.combat import resolve_turn
+from razen.domain.combat import resolve_turn\nfrom razen.domain.dungeon_mechanics import build_stage_profile
 from razen.domain.operations import equipment_bonuses, equipped_item_effects
 
 
@@ -46,9 +46,11 @@ class DungeonRunService:
         stats = dict(player.get("stats", {}))
         for stat, bonus in equipment_bonuses(player.get("equipment", {}), EQUIPMENT).items():
             stats[stat] = stats.get(stat, 0) + bonus
+        stage_profile = build_stage_profile(data, 1)
         run = {
             "telegram_id": telegram_id, "dungeon_id": dungeon_id, "dungeon": data,
-            "boss": boss, "stage": 1, "stage_hp": 35 + data["tier"] * 22,
+            "boss": boss, "stage": 1, "stage_hp": stage_profile["enemy_hp"],
+            "stage_profile": stage_profile,
             "boss_hp": boss["hp"], "boss_phase": False,
             "player_hp": int(stats.get("hp", 100)), "player_mana": int(stats.get("mana", 100)),
             "turn": 0, "revision": 0, "status": "active",
@@ -102,10 +104,7 @@ class DungeonRunService:
             status = "cleared" if result["message"] == "victory" else (
                 "lost" if result["message"] == "defeat" else "active")
         else:
-            style = {
-                "puzzle": "arcane", "survival": "guardian", "hunt": "brute",
-                "siege": "brute", "rift": "arcane", "raid": "guardian",
-            }.get(run["dungeon"]["type"], "balanced")
+            stage_profile = run.get("stage_profile") or build_stage_profile(run["dungeon"], stage)
             result = resolve_turn(
                 action=action, player_hp=int(run["player_hp"]),
                 player_mana=int(run["player_mana"]), enemy_hp=stage_hp,
@@ -122,12 +121,16 @@ class DungeonRunService:
                     boss_phase = True
                 else:
                     stage += 1
-                    stage_hp = 35 + int(run["dungeon"]["tier"]) * 22
+                    stage_profile = build_stage_profile(run["dungeon"], stage)
+                    stage_hp = stage_profile["enemy_hp"]
 
         revision = int(run.get("revision", 0))
         update = {
             "$set": {
-                "stage": stage, "stage_hp": stage_hp, "boss_hp": boss_hp,
+                "stage": stage, "stage_hp": stage_hp, "stage_profile": (
+                    build_stage_profile(run["dungeon"], stage) if stage != int(run["stage"])
+                    else run.get("stage_profile", build_stage_profile(run["dungeon"], stage))
+                ), "boss_hp": boss_hp,
                 "boss_phase": boss_phase, "player_hp": player_hp,
                 "player_mana": mana, "turn": turn, "status": status,
                 "last_boss_skill": boss_skill, "updated_at": datetime.now(UTC),
