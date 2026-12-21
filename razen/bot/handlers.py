@@ -4,7 +4,13 @@ from aiogram import Router
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 
-from razen.data.content_catalog import boss_by_id, catalogue_counts, dungeon_by_id, item_by_id, list_catalogue
+from razen.data.content_catalog import (
+    boss_by_id,
+    catalogue_counts,
+    dungeon_by_id,
+    item_by_id,
+    list_catalogue,
+)
 from razen.data.world_economy import ITEM_NAMES, REGIONS
 from razen.interaction.router import TextRouter
 from razen.locales import en, fa
