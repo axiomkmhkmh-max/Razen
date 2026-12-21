@@ -151,6 +151,19 @@ class OperationsService:
         return True, {"event": await self.active_event(), "metrics": await self.repo.admin_metrics()}
 
 
+    async def set_maintenance(self, actor_id: int, enabled: bool) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "maintenance", "denied")
+            return "admin_denied"
+        await self.repo.set_world_setting("maintenance", bool(enabled))
+        await self.repo.audit_action(actor_id, "maintenance", "enabled" if enabled else "disabled")
+        await self._notify("maintenance", "enabled" if enabled else "disabled",
+                           f"admin={actor_id}")
+        return "admin_updated"
+
+    async def maintenance_enabled(self) -> bool:
+        return bool(await self.repo.get_world_setting("maintenance", False))
+
     async def player_is_banned(self, telegram_id: int) -> bool:
         if self.is_admin(telegram_id):
             return False
