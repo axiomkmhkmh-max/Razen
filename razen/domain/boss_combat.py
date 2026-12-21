@@ -38,9 +38,13 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
                 "damage": 0, "boss_skill": "none", "message": "victory", "phase": 2}
 
     phase = 2 if boss_hp * 2 <= int(boss["hp"]) else 1
-    skill = boss["skills"][(turn - 1) % len(boss["skills"])]
-    if turn % max(1, int(skill["cooldown"])) != 0:
-        skill = {"id": "basic_attack", "kind": "damage", "power": int(boss["attack"]), "cooldown": 1}
+    eligible = [
+        candidate for candidate in boss["skills"]
+        if turn % max(1, int(candidate["cooldown"])) == 0
+    ]
+    skill = eligible[(turn // max(1, len(eligible))) % len(eligible)] if eligible else {
+        "id": "basic_attack", "kind": "damage", "power": int(boss["attack"]), "cooldown": 1
+    }
 
     effects = gear_effects or []
     if player_damage:
@@ -57,11 +61,30 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
                 skill = {"id": "frozen", "kind": "guard", "power": 0, "cooldown": 1}
         if phase == 2:
             player_damage = int(player_damage * 1.2)
-    if skill["kind"] == "guard":
-        player_damage = int(player_damage * 0.6)
+    if skill["kind"] in {"guard", "fear"}:
+        player_damage = int(player_damage * (0.55 if skill["kind"] == "guard" else 0.72))
     boss_hp = max(0, boss_hp - max(0, player_damage - int(boss["defense"] * 0.25)))
 
     incoming = int(skill["power"])
+    if skill["kind"] == "heal":
+        boss_hp = min(int(boss["hp"]), boss_hp + max(1, incoming))
+        incoming = max(1, int(boss["attack"] * 0.45))
+    elif skill["kind"] in {"execute", "burst"}:
+        incoming = int(incoming * (1.3 if skill["kind"] == "execute" else 1.15))
+    elif skill["kind"] in {"bleed", "poison", "burn"}:
+        incoming = int(incoming * 1.12)
+    elif skill["kind"] == "drain":
+        incoming = int(incoming * 0.9)
+        mana = max(0, mana - max(1, incoming // 6))
+    elif skill["kind"] == "debuff":
+        mana = max(0, mana - max(1, incoming // 8))
+    elif skill["kind"] == "summon":
+        incoming = int(incoming * 1.15)
+    elif skill["kind"] == "stun":
+        incoming = int(incoming * 0.8)
+        player_damage = int(player_damage * 0.8)
+    elif skill["kind"] == "counter":
+        incoming += max(1, player_damage // 4)
     if phase == 2:
         incoming = int(incoming * 1.25)
     if turn >= int(boss["enrage_turn"]):
@@ -73,10 +96,6 @@ def resolve_boss_round(*, boss: dict, boss_hp: int, player_hp: int, player_mana:
         incoming = max(1, incoming // 3)
     elif action == "dodge":
         incoming = max(1, incoming // 2)
-    if skill["kind"] == "debuff":
-        mana = max(0, mana - max(1, incoming // 8))
-    elif skill["kind"] == "summon":
-        incoming = int(incoming * 1.15)
     player_hp = max(0, player_hp - max(1, incoming - max(0, evasion // 2) - max(0, speed // 4))) if boss_hp > 0 else player_hp
     for gear in effects:
         if gear.get("effect") == "lifesteal":
