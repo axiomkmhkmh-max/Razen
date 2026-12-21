@@ -16,6 +16,7 @@ class OperationsRepository:
         self.audit = database["audit_log"]
         self.squads = database["squads"]
         self.world_settings = database["world_settings"]
+        self.gift_codes = database["gift_codes"]
 
     async def ensure_indexes(self) -> None:
         await self.bosses.create_index([("status", ASCENDING), ("updated_at", ASCENDING)])
@@ -23,6 +24,8 @@ class OperationsRepository:
         await self.cooldowns.create_index([("telegram_id", ASCENDING), ("action", ASCENDING)], unique=True)
         await self.audit.create_index([("created_at", ASCENDING)])
         await self.audit.create_index([("telegram_id", ASCENDING), ("action", ASCENDING)])
+        await self.gift_codes.create_index([("code", ASCENDING)], unique=True)
+        await self.gift_codes.create_index([("active", ASCENDING), ("expires_at", ASCENDING)])
 
     async def claim_cooldown(self, telegram_id: int, action: str, now: datetime,
                              seconds: int) -> bool:
@@ -215,4 +218,47 @@ class OperationsRepository:
             query[f"items.{key}"] = {"$gte": int(amount)}
         increments[f"items.{item_key}"] = 1
         result = await self.inventory.update_one(query, {"$inc": increments})
+        return result.modified_count == 1
+
+
+    async def grant_tokens(self, telegram_id: int, amount: int) -> bool:
+        result = await self.players.update_one(
+            {"telegram_id": telegram_id},
+            {"$inc": {"tokens": amount}, "$set": {"updated_at": datetime.now(UTC)}},
+        )
+        return result.matched_count == 1
+
+    async def create_gift_code(self, document: dict) -> bool:
+        try:
+            await self.gift_codes.insert_one(document)
+            return True
+        except DuplicateKeyError:
+            return False
+
+    async def redeem_gift_code(self, code: str, telegram_id: int, now: datetime) -> dict | None:
+        return await self.gift_codes.find_one_and_update(
+            {"code": code, "active": True, "$expr": {"$lt": ["$uses", "$max_uses"]},
+             "claimed_by": {"$ne": telegram_id},
+             "$or": [{"expires_at": None}, {"expires_at": {"$gt": now}}]},
+            {"$inc": {"uses": 1}, "$addToSet": {"claimed_by": telegram_id}},
+            return_document=ReturnDocument.AFTER,
+        )
+
+    async def claim_release_version(self, version: str) -> bool:
+        current = await self.world_settings.find_one({"_id": "app_version"})
+        now = datetime.now(UTC)
+        if current is None:
+            try:
+                await self.world_settings.insert_one(
+                    {"_id": "app_version", "value": version, "updated_at": now}
+                )
+                return True
+            except DuplicateKeyError:
+                current = await self.world_settings.find_one({"_id": "app_version"})
+        if current and current.get("value") == version:
+            return False
+        result = await self.world_settings.update_one(
+            {"_id": "app_version", "value": current.get("value") if current else None},
+            {"$set": {"value": version, "updated_at": now}},
+        )
         return result.modified_count == 1

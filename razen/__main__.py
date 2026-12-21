@@ -53,7 +53,7 @@ async def main() -> None:
 
     operations = OperationsService(
         operations_repository, settings.admin_id_set,
-        bot=bot, log_channel_id=settings.log_channel_id_value,
+        bot=bot, log_channel_id=settings.log_channel_id_value, owner_id=settings.owner_id,
     )
     gameplay = GameplayService(gameplay_repository, operations)
     world = WorldEconomyService(world_repository, gameplay, operations)
@@ -69,8 +69,11 @@ async def main() -> None:
         await client.admin.command("ping")
         identity = await bot.get_me()
         logging.getLogger(__name__).info(
-            "RAZEN startup checks passed: mongo=ok telegram_bot_id=%s", identity.id
+            "RAZEN startup checks passed: mongo=ok telegram_bot_id=%s version=%s",
+            identity.id, settings.app_version,
         )
+        release_result = await operations.announce_release(settings.app_version)
+        logging.getLogger(__name__).info("RAZEN release announcement: %s", release_result)
         await dispatcher.start_polling(bot)
     finally:
         await bot.session.close()

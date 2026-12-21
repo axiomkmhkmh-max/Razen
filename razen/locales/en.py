@@ -44,7 +44,7 @@ MESSAGES = {
 
     "registration_complete": "✦ Mage identity registered! ✦\nName: {name}\nHomeland: {region}\nCombat style: {style}\n\nYour character is ready. Send “my world”, then begin the grimoire ceremony.",
     "profile_missing": "You do not have a character yet. Send “begin adventure” to start.",
-    "profile": "🌍 My World\nName: {name}\nHomeland: {region}\nCombat style: {style}\nLevel: {level}\nExperience: {xp}\nGrimoire: {grimoire}\nAffinity: {affinity}",
+    "profile": "🌍 My World\nName: {name}\nHomeland: {region}\nCombat style: {style}\nLevel: {level}\nExperience: {xp}\nTokens: {tokens}\nGrimoire: {grimoire}\nAffinity: {affinity}",
     "unknown": "I couldn't recognize that phrase. Send “help” for available phrases.",
     "help": (
         "RAZEN help\n"
@@ -104,7 +104,7 @@ MESSAGES = {
     "squad_failed": "Squad creation or joining failed. Check the name or squad capacity.",
     "no_squad": "You are not a member of a squad yet.",
     "squad_info": "Squad: {name}\nMembers: {members}/5\nReputation: {reputation}",
-    "inventory_title": "Inventory and wallet | Gold: {gold}\nItems and resources:",
+    "inventory_title": "Inventory and wallet | Gold: {gold} | Tokens: {tokens}\nItems and resources:",
     "gathered": "You gathered resources in {region}: {resource} × {amount}\nCurrent level: {level}",
     "dungeon_cleared": "Dungeon {dungeon} cleared!\nXP: +{xp} | Gold: +{gold}",
     "level_low": "Your level is too low to enter this dungeon.",
@@ -182,4 +182,16 @@ MESSAGES = {
     "maintenance_active": "The game world is temporarily under maintenance. Please try again later.",
     "maintenance_format": "Format: admin maintenance on or admin maintenance off",
     "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
+
+    "admin_panel": "RAZEN OPERATIONS CENTER | ACCESS: {role}\nRoot owner: {owner}\nPlayers: {players}\nActive bosses: {bosses}\nActive events: {events}\nAudit records: {audits}\n\nCommands:\nadmin item list\nsearch item NAME_OR_ID\ngrant item PLAYER_ID ITEM_ID AMOUNT\ngrant tokens PLAYER_ID AMOUNT\ncreate gift CODE TOKENS GOLD USES [HOURS]\nredeem CODE (players)\nset level PLAYER_ID LEVEL\nbroadcast TEXT\nadmin maintenance on/off",
+    "admin_token_format": "Format: grant tokens PLAYER_ID AMOUNT",
+    "admin_gift_format": "Format: create gift CODE TOKENS GOLD USES [HOURS]. At least one reward must be greater than zero.",
+    "admin_item_format": "Format: grant item PLAYER_ID ITEM_ID AMOUNT",
+    "admin_items_title": "RAZEN item catalogue:",
+    "admin_items_empty": "No matching items were found.",
+    "gift_code_exists": "That gift code already exists.",
+    "gift_code_created": "Gift code created successfully.",
+    "gift_code_invalid": "This gift code is invalid, expired, exhausted, or already redeemed by you.",
+    "gift_code_redeemed": "Gift code redeemed. Your rewards have been added.",
+
 }

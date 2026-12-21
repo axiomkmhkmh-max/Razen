@@ -44,7 +44,7 @@ MESSAGES = {
 
     "registration_complete": "✦ هویت جادوگر ثبت شد! ✦\nنام: {name}\nسرزمین: {region}\nسبک مبارزه: {style}\n\nشخصیتت ساخته شد. برای دیدن اطلاعاتت «دنیای من» و برای دریافت گریمور «مراسم گریمور» را بفرست.",
     "profile_missing": "هنوز شخصیتی نساخته‌ای. عبارت «شروع ماجراجویی» را بفرست.",
-    "profile": "🌍 دنیای من\nنام: {name}\nسرزمین: {region}\nسبک مبارزه: {style}\nسطح: {level}\nتجربه: {xp}\nگریمور: {grimoire}\nاستعداد: {affinity}",
+    "profile": "🌍 دنیای من\nنام: {name}\nسرزمین: {region}\nسبک مبارزه: {style}\nسطح: {level}\nتجربه: {xp}\nتوکن: {tokens}\nگریمور: {grimoire}\nاستعداد: {affinity}",
     "unknown": "این عبارت را نشناختم. برای راهنمایی بنویس «راهنما».",
     "help": (
         "راهنمای RAZEN\n"
@@ -104,7 +104,7 @@ MESSAGES = {
     "squad_failed": "ساخت یا عضویت در جوخه انجام نشد. نام را بررسی کن یا ظرفیت جوخه را در نظر بگیر.",
     "no_squad": "هنوز عضو هیچ جوخه‌ای نیستی.",
     "squad_info": "جوخه: {name}\nاعضا: {members}/5\nاعتبار: {reputation}",
-    "inventory_title": "موجودی و کیف پول | طلا: {gold}\nمنابع و آیتم‌ها:",
+    "inventory_title": "موجودی و کیف پول | طلا: {gold} | توکن: {tokens}\nمنابع و آیتم‌ها:",
     "gathered": "در {region} منابع جمع‌آوری کردی: {resource} × {amount}\nسطح فعلی: {level}",
     "dungeon_cleared": "سیاه‌چال {dungeon} پاک‌سازی شد!\nتجربه: +{xp} | طلا: +{gold}",
     "level_low": "سطح تو برای ورود به این سیاه‌چال کافی نیست.",
@@ -182,4 +182,16 @@ MESSAGES = {
     "maintenance_active": "جهان بازی موقتاً در حالت تعمیرات است؛ کمی بعد بازگرد.",
     "maintenance_format": "قالب: مدیریت تعمیرات روشن یا مدیریت تعمیرات خاموش",
     "admin_status": "مرکز مدیریت RAZEN\\nبازیکنان: {players}\\nباس‌های فعال: {bosses}\\nرویدادهای فعال: {events}\\nگزارش‌های ثبت‌شده: {audits}",
+
+    "admin_panel": "مرکز عملیات RAZEN | سطح دسترسی: {role}\nمالک اصلی: {owner}\nبازیکنان: {players}\nباس‌های فعال: {bosses}\nرویدادهای فعال: {events}\nسوابق مدیریتی: {audits}\n\nدستورها:\nفهرست آیتم‌های مدیریت\nجستجوی آیتم نام یا شناسه\nدادن آیتم ID ITEM_ID تعداد\nدادن توکن PLAYER_ID تعداد\nساخت کد هدیه CODE TOKENS GOLD USES [HOURS]\nدریافت کد CODE (برای بازیکنان)\nتنظیم سطح PLAYER_ID LEVEL\nاعلان همگانی متن\nمدیریت تعمیرات روشن/خاموش",
+    "admin_token_format": "قالب: دادن توکن PLAYER_ID AMOUNT",
+    "admin_gift_format": "قالب: ساخت کد هدیه CODE TOKENS GOLD USES [HOURS]\nحداقل یکی از توکن یا طلا باید بیشتر از صفر باشد.",
+    "admin_item_format": "قالب: دادن آیتم PLAYER_ID ITEM_ID AMOUNT",
+    "admin_items_title": "فهرست آیتم‌های RAZEN:",
+    "admin_items_empty": "آیتمی با این مشخصات پیدا نشد.",
+    "gift_code_exists": "این کد هدیه قبلاً ساخته شده است.",
+    "gift_code_created": "کد هدیه با موفقیت ساخته شد.",
+    "gift_code_invalid": "کد هدیه نامعتبر، منقضی یا تمام‌شده است؛ یا قبلاً از آن استفاده کرده‌ای.",
+    "gift_code_redeemed": "کد هدیه با موفقیت فعال شد و پاداش به حسابت اضافه شد.",
+
 }

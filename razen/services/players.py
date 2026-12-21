@@ -6,7 +6,6 @@ import unicodedata
 from razen.interaction.router import normalize_phrase
 from razen.repositories.players import PlayerRepository
 
-
 REGIONS = {
     "clover": {"clover", "clover kingdom", "پادشاهی شبدر", "شبدر", "کلاور"},
     "heart": {"heart", "heart kingdom", "پادشاهی قلب", "قلب"},

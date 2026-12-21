@@ -57,7 +57,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             affinity=grimoire.get("affinity", "unknown") if grimoire else "none",
             region=messages(locale).get("region_" + player.get("region", "clover"), player.get("region", "clover")),
             style=messages(locale).get("style_" + player.get("combat_style", "tactical"), player.get("combat_style", "tactical")),
-            xp=player.get("experience", 0),
+            xp=player.get("experience", 0), tokens=player.get("tokens", 0),
         ))
 
     async def begin(message: Message, locale: str) -> None:
@@ -146,7 +146,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         if player is None:
             await message.answer(messages(locale)["profile_missing"])
             return
-        lines = [messages(locale)["inventory_title"].format(gold=player.get("gold", 100))]
+        lines = [messages(locale)["inventory_title"].format(gold=player.get("gold", 100), tokens=player.get("tokens", 0))]
         for key, quantity in sorted(items.items()):
             if quantity <= 0:
                 continue
@@ -726,6 +726,93 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
             return
 
         phrase = message.text.strip()
+
+        admin_panel_phrases = {"پنل مدیریت", "مرکز مدیریت", "admin panel", "admin center"}
+        if phrase.casefold() in admin_panel_phrases:
+            status, panel = await operations.admin_panel(message.from_user.id)
+            if status != "ok":
+                await message.answer(messages(locale)["admin_denied"])
+            else:
+                await message.answer(messages(locale)["admin_panel"].format(
+                    role=panel["role"], players=panel["players"],
+                    bosses=panel["active_bosses"], events=panel["active_events"],
+                    audits=panel["audit_records"], owner=panel["owner_id"]))
+            return
+
+        token_prefix = "دادن توکن " if locale == "fa" else "grant tokens "
+        if phrase.casefold().startswith(token_prefix.casefold()):
+            parts = phrase[len(token_prefix):].split()
+            if len(parts) != 2 or not all(part.isdigit() for part in parts):
+                await message.answer(messages(locale)["admin_token_format"])
+            else:
+                result = await operations.admin_grant_tokens(
+                    message.from_user.id, int(parts[0]), int(parts[1]))
+                await message.answer(messages(locale).get(result, result))
+            return
+
+        gift_create_prefix = "ساخت کد هدیه " if locale == "fa" else "create gift "
+        if phrase.casefold().startswith(gift_create_prefix.casefold()):
+            parts = phrase[len(gift_create_prefix):].split()
+            if len(parts) not in {4, 5}:
+                await message.answer(messages(locale)["admin_gift_format"])
+            else:
+                try:
+                    code, tokens, gold, uses = parts[:4]
+                    hours = int(parts[4]) if len(parts) == 5 else 0
+                    result = await operations.admin_create_gift_code(
+                        message.from_user.id, code, int(tokens), int(gold), int(uses), hours)
+                except ValueError:
+                    result = "admin_invalid_amount"
+                response = messages(locale).get(result, result)
+                if result == "gift_code_created":
+                    response += f"\n{code.upper()} | TOKENS {tokens} | GOLD {gold} | USES {uses}"
+                await message.answer(response)
+            return
+
+        redeem_prefix = "دریافت کد " if locale == "fa" else "redeem "
+        if phrase.casefold().startswith(redeem_prefix.casefold()):
+            result = await operations.redeem_gift_code(
+                message.from_user.id, phrase[len(redeem_prefix):].strip())
+            await message.answer(messages(locale).get(result, result))
+            return
+
+        item_search_prefix = "جستجوی آیتم " if locale == "fa" else "search item "
+        if phrase.casefold().startswith(item_search_prefix.casefold()):
+            status, found = await operations.admin_search_items(
+                message.from_user.id, phrase[len(item_search_prefix):].strip())
+            if status != "ok":
+                await message.answer(messages(locale).get(status, status))
+            elif not found:
+                await message.answer(messages(locale)["admin_items_empty"])
+            else:
+                lines = [messages(locale)["admin_items_title"]]
+                for item in found:
+                    lines.append(f"{item['id']} | {item['name_fa']} | {item['rank']} | LV {item['level']}")
+                await message.answer("\n".join(lines))
+            return
+
+        admin_items_phrases = {"فهرست آیتم‌های مدیریت", "admin item list"}
+        if phrase.casefold() in admin_items_phrases:
+            if not operations.is_admin(message.from_user.id):
+                await message.answer(messages(locale)["admin_denied"])
+                return
+            items = list_catalogue("item", 0, 15)
+            lines = [messages(locale)["admin_items_title"]]
+            lines.extend(f"{item['id']} | {item['name_fa']} | {item['rank']}" for item in items)
+            await message.answer("\n".join(lines))
+            return
+
+        grant_item_prefix = "دادن آیتم " if locale == "fa" else "grant item "
+        if phrase.casefold().startswith(grant_item_prefix.casefold()):
+            parts = phrase[len(grant_item_prefix):].split()
+            if len(parts) != 3 or not parts[0].isdigit() or not parts[2].isdigit():
+                await message.answer(messages(locale)["admin_item_format"])
+            else:
+                result = await operations.admin_grant_item(
+                    message.from_user.id, int(parts[0]), parts[1], int(parts[2]))
+                await message.answer(messages(locale).get(result, result))
+            return
+
         level_prefix = "تنظیم سطح " if locale == "fa" else "set level "
         if phrase.casefold().startswith(level_prefix.casefold()):
             parts = phrase[len(level_prefix):].split()
