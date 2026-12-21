@@ -125,5 +125,6 @@ Set `LOG_CHANNEL_ID` to a Telegram channel or group ID and add the bot with perm
 - Optional live integration tests:
   - `RAZEN_TEST_MONGODB_URI=<isolated-test-database-uri> pytest -q tests/test_mongo_integration.py`
   - `RAZEN_TEST_BOT_TOKEN=<test-bot-token> pytest -q tests/test_telegram_integration.py`
+- To enable the Telegram smoke test in GitHub Actions, add a dedicated test-bot token as the repository Actions secret `RAZEN_TEST_BOT_TOKEN`.
 - These live tests are skipped when their dedicated environment variables are absent. They do not use production credentials or modify production data.
 - The item balance module reports a normalized power score and recommended sell value; it is a diagnostic baseline, not a substitute for live economy telemetry and player cohort tuning.
