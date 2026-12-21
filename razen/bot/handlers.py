@@ -75,7 +75,8 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     async def train(message: Message, locale: str) -> None:
         player, gained = await game.train(message.from_user.id)
         if player is None:
-            await message.answer(messages(locale)["profile_missing"])
+            key = "cooldown" if gained == -1 else "profile_missing"
+            await message.answer(messages(locale)[key])
             return
         await message.answer(messages(locale)["trained"].format(
             gained=gained, level=player["level"], xp=player["experience"]))
@@ -155,6 +156,9 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
         status, amount, player = await world.gather(message.from_user.id, region)
         if status == "no_character":
             await message.answer(messages(locale)["profile_missing"])
+            return
+        if status == "cooldown":
+            await message.answer(messages(locale)["cooldown"])
             return
         data = REGIONS[region]
         resource = ITEM_NAMES[data["resource"]][0 if locale == "fa" else 1]
