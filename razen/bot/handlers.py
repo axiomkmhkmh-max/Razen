@@ -226,12 +226,27 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
         if phrase.startswith("جادو ") or phrase.casefold().startswith("cast "):
             raw_spell = phrase[5:].strip()
             spell_key = raw_spell.casefold().replace(" ", "_")
-            await battle_action(message, locale, "spell", spell_key)
+            status, battle = await game.battle_action(message.from_user.id, "spell", spell_key)
+            if status == "no_battle":
+                await message.answer(messages(locale)["no_battle"])
+            elif status == "unknown_spell":
+                await message.answer(messages(locale)["unknown_spell"])
+            else:
+                await message.answer(messages(locale)[f"battle_{status}"].format(
+                    hp=battle["player_hp"], enemy_hp=battle["enemy_hp"],
+                    mana=battle["player_mana"]))
             return
 
         craft_prefix = "ساخت آیتم " if locale == "fa" else "craft "
         if phrase.casefold().startswith(craft_prefix.casefold()):
-            await craft(message, locale, phrase[len(craft_prefix):].strip().casefold())
+            status, recipe = await world.craft(
+                message.from_user.id, phrase[len(craft_prefix):].strip().casefold()
+            )
+            if status == "crafted":
+                await message.answer(messages(locale)["crafted"].format(
+                    item=recipe["fa" if locale == "fa" else "en"]))
+            else:
+                await message.answer(messages(locale)[status])
             return
 
         sell_prefix = "فروش " if locale == "fa" else "sell "
