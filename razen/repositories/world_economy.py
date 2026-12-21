@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 
 from bson import ObjectId
+from bson.errors import InvalidId
 from pymongo import ASCENDING, ReturnDocument
 
 
@@ -99,7 +100,7 @@ class WorldEconomyRepository:
     async def buy_listing(self, buyer_id: int, listing_id: str) -> bool:
         try:
             object_id = ObjectId(listing_id)
-        except Exception:
+        except (InvalidId, TypeError):
             return False
         listing = await self.market.find_one_and_update(
             {"_id": object_id, "status": "active", "seller_id": {"$ne": buyer_id}},
