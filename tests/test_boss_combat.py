@@ -36,3 +36,24 @@ def test_guard_reduces_boss_incoming_damage():
         strength=1, defense=0, action="guard", turn=1,
     )
     assert guard["player_hp"] > strike["player_hp"]
+
+
+def test_boss_uses_distinct_cooldown_abilities():
+    boss = boss_by_id("boss_0001")
+    skills = []
+    for turn in (2, 3, 4, 5):
+        result = resolve_boss_round(
+            boss=boss, boss_hp=boss["hp"], player_hp=1000, player_mana=100,
+            strength=1, defense=0, action="guard", turn=turn,
+        )
+        skills.append(result["boss_skill"])
+    assert len(set(skills)) == 4
+    assert all(skill != "basic_attack" for skill in skills)
+
+
+def test_boss_ability_profiles_differ_by_archetype():
+    brute = boss_by_id("boss_0001")
+    assassin = boss_by_id("boss_0004")
+    assert [skill["kind"] for skill in brute["skills"]] != [
+        skill["kind"] for skill in assassin["skills"]
+    ]
