@@ -190,7 +190,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
     text_router.register("spellbook", {"دفتر جادو", "جادوهای من", "spellbook"}, spellbook)
     text_router.register("battle_start", {"شروع نبرد", "مبارزه", "start battle"}, start_battle)
     text_router.register("battle_strike", {"ضربه", "حمله", "strike"}, lambda m, l: battle_action(m, l, "strike"))
-    text_router.register("battle_guard", {"دفاع", "دفاع کن", "guard"}, lambda m, l: battle_action(m, l, "guard"))
+    text_router.register("battle_guard", {"دفاع", "دفاع کن", "guard"}, lambda m, l: battle_action(m, l, "guard"))\n    text_router.register("battle_dodge", {"جا خالی", "گریز", "dodge"}, lambda m, l: battle_action(m, l, "dodge"))
     text_router.register("explore", {"اکتشاف", "گشت‌وگذار", "explore"}, lambda m, l: explore(m, l, "central"))
     text_router.register("forest", {"جنگل زمرد", "emerald forest"}, lambda m, l: explore(m, l, "forest"))
     text_router.register("ruins", {"ویرانه‌های باستانی", "ancient ruins"}, lambda m, l: explore(m, l, "ruins"))
