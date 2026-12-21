@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from pymongo import ASCENDING
+from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 
@@ -54,6 +54,7 @@ class PlayerRepository:
             "locale": locale,
             "level": 1,
             "experience": 0,
+            "stats": {"hp": 100, "mana": 100, "strength": 10, "defense": 10, "speed": 10},
             "grimoire": None,
             "created_at": now,
             "updated_at": now,
@@ -64,3 +65,11 @@ class PlayerRepository:
             return True
         except DuplicateKeyError:
             return False
+
+    async def set_grimoire_if_empty(self, telegram_id: int, grimoire: dict) -> bool:
+        now = datetime.now(timezone.utc)
+        result = await self.collection.update_one(
+            {"telegram_id": telegram_id, "grimoire": None},
+            {"$set": {"grimoire": grimoire, "updated_at": now}},
+        )
+        return result.modified_count == 1
