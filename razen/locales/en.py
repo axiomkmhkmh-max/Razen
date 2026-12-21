@@ -98,7 +98,7 @@ MESSAGES = {
     "squad_rank_empty": "There are no squads to rank yet.",
     "squad_rank_title": "Magic Knight squad leaderboard",
     "battle_conflict": "Another action was processed at the same time. Check the current battle state.",
-    "minigame_prompt": "RAZEN daily challenge\\nCalculate the expression and send: mini game answer NUMBER\\n{prompt}",
+    "minigame_prompt": "RAZEN daily challenge\\nSolve the pattern or equation and send: mini game answer NUMBER\\n{prompt}",
     "minigame_no_game": "Start with “daily mini game” first.",
     "minigame_wrong": "That answer is not correct. Try again.",
     "minigame_completed": "You have already claimed today’s reward.",
