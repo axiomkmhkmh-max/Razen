@@ -71,8 +71,9 @@ def resolve_raid_round(actions: dict[str, str], members: dict[str, str],
     total_shield = min(100, shield + new_shield)
     boss_pressure = max(0, 18 + len(members) * 4 - threat)
     incoming = max(0, boss_pressure - total_shield)
+    remaining_shield = max(0, total_shield - boss_pressure)
     return RaidResolution(min(max(0, boss_hp), damage), min(100, healing),
-                          total_shield, threat, incoming)
+                          remaining_shield, threat, incoming)
 
 
 def item_power_budget(item: dict) -> int:
