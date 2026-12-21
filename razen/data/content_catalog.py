@@ -152,6 +152,7 @@ def list_catalogue(kind: str, offset: int = 0, limit: int = 20) -> list[dict]:
     if maximum is None:
         return []
     start = max(0, min(offset, maximum))
-    end = max(start, min(start + max(0, min(limit, 100)), maximum))
+    per_call_cap = 400 if kind == "boss" else 1000 if kind == "dungeon" else 100
+    end = max(start, min(start + max(0, min(limit, per_call_cap)), maximum))
     getter = {"boss": boss_by_id, "dungeon": dungeon_by_id, "item": item_by_id}[kind]
     return [getter(_numbered_id(kind, i)) for i in range(start + 1, end + 1)]
