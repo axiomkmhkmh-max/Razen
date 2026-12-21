@@ -85,6 +85,8 @@ def item_power_budget(item: dict) -> int:
         (stats.get("strength", 0), 2), (stats.get("defense", 0), 2),
         (stats.get("hp", 0), 0.25), (stats.get("mana", 0), 0.2),
         (stats.get("speed", 0), 2), (stats.get("magic_power", 0), 2),
+        (stats.get("critical", 0), 1.6), (stats.get("evasion", 0), 1.4),
+        (stats.get("accuracy", 0), 1.4), (stats.get("reputation", 0), 0.4),
     ))
     utility = max(0, int(item.get("effect_power", 0))) * 1.5
     rank = min(9, max(0, int(item.get("rank_index", 0))))
