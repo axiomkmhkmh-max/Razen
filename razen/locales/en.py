@@ -105,7 +105,7 @@ MESSAGES = {
     "boss_fight_started": "Boss fight against {boss} started!\\nBoss HP: {hp} | Your HP: {player_hp}",
     "boss_fight_exists": "You already have an active fight against {boss}. Boss HP: {hp}",
     "boss_fight_turn": "Turn resolved.\\nBoss HP: {boss_hp} | Your HP: {player_hp} | Mana: {mana}\\nBoss ability: {skill}",
-    "boss_fight_victory": "Victory! The boss is defeated.\\nBoss HP: {boss_hp} | Your HP: {player_hp} | Mana: {mana}",
+    "boss_fight_victory": "Victory! The boss is defeated.\\nBoss HP: {boss_hp} | Your HP: {player_hp} | Mana: {mana}\\nItem acquired: {drop}",
     "boss_fight_lost": "You lost the encounter.\\nBoss HP: {boss_hp} | Your HP: {player_hp}",
     "no_fight": "You do not have an active boss fight.",
     "low_mana": "You do not have enough mana.",
