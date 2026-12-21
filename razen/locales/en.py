@@ -30,6 +30,7 @@ MESSAGES = {
         "start event mana_surge / admin status — admin only\n"
         "daily mini game — daily challenge and reward\n"
         "mini game answer NUMBER — submit your answer\n"
+        "list bosses 2 / list dungeons 2 / list items 2 — browse content pages\n"
         "inspect boss boss_0001 / inspect dungeon dungeon_0001 / inspect item item_0001\n"
         "start boss fight boss_0001 / boss strike / boss guard / boss dodge / boss cast fire_bolt\n"
         "help — show this message"
