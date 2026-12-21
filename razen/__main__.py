@@ -6,7 +6,8 @@ import logging
 from aiogram import Bot, Dispatcher
 from pymongo import AsyncMongoClient
 
-from razen.bot.handlers import register_text_handlers
+from razen.bot.handlers import locale_for, register_text_handlers
+from razen.bot.panels import setup_panels
 from razen.config import get_settings
 from razen.repositories.gameplay import GameplayRepository
 from razen.repositories.operations import OperationsRepository
@@ -56,11 +57,13 @@ async def main() -> None:
     )
     gameplay = GameplayService(gameplay_repository, operations)
     world = WorldEconomyService(world_repository, gameplay, operations)
+    player_service = PlayerService(players)
     dispatcher = Dispatcher()
     register_text_handlers(
-        dispatcher, PlayerService(players), GrimoireService(players), gameplay,
+        dispatcher, player_service, GrimoireService(players), gameplay,
         world, operations, mini_games, boss_fights, dungeon_runs, coop_raids, coop_dungeons
     )
+    setup_panels(dispatcher, bot, player_service, locale_for)
 
     try:
         await client.admin.command("ping")
