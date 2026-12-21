@@ -103,6 +103,10 @@ class GameplayService:
             await self.repo.save_battle(telegram_id, None)
             await self.repo.add_experience(telegram_id, int(battle.get("enemy_xp", 45)))
             await self.repo.players.update_one(
+                {"telegram_id": telegram_id, "gold": {"$exists": False}},
+                {"$set": {"gold": 100}},
+            )
+            await self.repo.players.update_one(
                 {"telegram_id": telegram_id},
                 {"$inc": {"gold": int(battle.get("enemy_gold", 12))}},
             )
