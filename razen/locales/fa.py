@@ -57,7 +57,7 @@ MESSAGES = {
     "market_title": "آگهی‌های فعال بازار:",
     "listing_created": "آگهی فروش ثبت شد.",
     "listing_failed": "آیتم یا تعداد موجودی برای ثبت آگهی کافی نیست.",
-    "listing_format": "قالب: sell ITEM_KEY QUANTITY PRICE",
+    "listing_format": "قالب: فروش ITEM_KEY تعداد قیمت",\n    "craft_help": "ساخت آیتم mana_potion یا ساخت آیتم reinforced_core",
     "purchase_ok": "خرید با موفقیت انجام شد.",
     "purchase_failed": "خرید انجام نشد؛ آگهی یا موجودی طلا را بررسی کن.",
     "squad_info": "جوخه: {name}\nاعضا: {members}/5\nاعتبار: {reputation}",
