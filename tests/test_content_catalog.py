@@ -66,3 +66,10 @@ def test_all_20000_items_cover_every_rank_slot_family_material_and_effect():
         and all(amount > 0 for amount in item["craft_cost"].values())
         for item in items
     )
+
+
+def test_boss_variants_have_different_stats_and_ability_rotations():
+    bosses = [boss_by_id(f"boss_{index:04d}") for index in (1, 11, 21, 31)]
+    assert len({boss["hp"] for boss in bosses}) == 4
+    assert len({boss["attack"] for boss in bosses}) == 4
+    assert len({tuple(skill["kind"] for skill in boss["skills"]) for boss in bosses}) == 4
