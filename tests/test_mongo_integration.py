@@ -7,6 +7,7 @@ import pytest
 from pymongo import AsyncMongoClient
 
 from razen.repositories.operations import OperationsRepository
+from razen.services.coop_dungeons import CoopDungeonService
 from razen.services.coop_raids import CoopRaidService
 from razen.services.dungeon_runs import DungeonRunService
 from razen.services.operations import OperationsService
@@ -142,6 +143,52 @@ async def test_admin_world_controls_persist_and_enforce_allowlist():
         assert await service.admin_set_level(999, 401, 75) == "admin_updated"
         player = await database["players"].find_one({"telegram_id": 401})
         assert player["level"] == 75
+    finally:
+        await client.drop_database(database.name)
+        await client.close()
+
+
+
+@pytest.mark.asyncio
+async def test_coop_dungeon_stage_progression_and_reward_claim():
+    uri = os.getenv("RAZEN_TEST_MONGODB_URI")
+    if not uri:
+        pytest.skip("RAZEN_TEST_MONGODB_URI is not configured")
+    client = AsyncMongoClient(uri, serverSelectionTimeoutMS=5000)
+    database = client[f"razen_coop_dungeon_{uuid4().hex}"]
+    try:
+        await database["players"].insert_many([
+            {"telegram_id": 501, "level": 99, "energy": 100},
+            {"telegram_id": 502, "level": 99, "energy": 100},
+        ])
+        service = CoopDungeonService(database)
+        await service.ensure_indexes()
+        status, run = await service.create(501, "dungeon_0008")
+        assert status == "created"
+        run_id = str(run["_id"])
+        status, joined = await service.join(run_id, 502, "healer")
+        assert status == "joined"
+        await database["coop_dungeon_runs"].update_one(
+            {"_id": run["_id"]}, {"$set": {"stage_hp": 1}}
+        )
+        await service.act(run_id, 501, "strike")
+        status, advanced = await service.act(run_id, 502, "heal")
+        assert status == "round_resolved"
+        assert advanced["stage"] == 2
+
+        await database["coop_dungeon_runs"].update_one(
+            {"_id": run["_id"]},
+            {"$set": {"stage": run["stages"], "boss_phase": True, "boss_hp": 1}},
+        )
+        await service.act(run_id, 501, "strike")
+        status, cleared = await service.act(run_id, 502, "heal")
+        assert status == "round_resolved"
+        assert cleared["status"] == "cleared"
+        rewarded = await database["players"].find_one({"telegram_id": 501})
+        assert rewarded["experience"] == run["dungeon"]["reward_xp"]
+        await service.status(run_id, 501)
+        retry = await database["players"].find_one({"telegram_id": 501})
+        assert retry["experience"] == rewarded["experience"]
     finally:
         await client.drop_database(database.name)
         await client.close()
