@@ -95,7 +95,8 @@ class GameplayService:
             enemy_status=battle.get("enemy_status"),
             enemy_status_turns=battle.get("enemy_status_turns", 0),
             enemy_style=battle.get("enemy_style", "balanced"),
-            turn_number=int(battle.get("turn", 0)) + 1,\n            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),
+            turn_number=int(battle.get("turn", 0)) + 1,
+            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),
         )
         battle.update({
             "player_hp": result.player_hp,
