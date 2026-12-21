@@ -55,6 +55,8 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             name=player["name"], level=player["level"],
             grimoire=grimoire.get("rarity", "unknown") if grimoire else "none",
             affinity=grimoire.get("affinity", "unknown") if grimoire else "none",
+            region=messages(locale).get("region_" + player.get("region", "clover"), player.get("region", "clover")),
+            style=messages(locale).get("style_" + player.get("combat_style", "tactical"), player.get("combat_style", "tactical")),
             xp=player.get("experience", 0),
         ))
 
