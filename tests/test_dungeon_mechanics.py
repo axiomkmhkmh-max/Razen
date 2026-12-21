@@ -47,3 +47,32 @@ def test_each_dungeon_mechanic_has_a_real_effect():
     assert attrition["player_hp"] < 100
     assert ambush["enemy_hp"] < 100
     assert trial["enemy_hp"] < 100
+
+
+def test_all_ten_dungeon_mechanics_modify_a_combat_resource():
+    from razen.domain.dungeon_mechanics import apply_stage_mechanic
+
+    common = {
+        "player_hp": 100, "player_mana": 100, "enemy_hp": 100,
+        "damage": 20, "spell_power": 40,
+    }
+    cases = {
+        "wave_pressure": (3, "strike"),
+        "rune_instability": (1, "spell"),
+        "attrition": (3, "strike"),
+        "ambush_window": (2, "dodge"),
+        "fortified_wave": (1, "strike"),
+        "affinity_trial": (1, "spell"),
+        "rift_surge": (4, "guard"),
+        "maze_pressure": (1, "strike"),
+        "raid_phase": (3, "guard"),
+        "expedition_hazard": (4, "guard"),
+    }
+    for mechanic, (turn, action) in cases.items():
+        result = apply_stage_mechanic(
+            profile={"mechanic": mechanic, "hazard_damage": 30},
+            turn=turn, action=action, **common,
+        )
+        assert result != {
+            "player_hp": 100, "player_mana": 100, "enemy_hp": 100
+        }, mechanic
