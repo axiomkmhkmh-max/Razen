@@ -34,6 +34,10 @@ class WorldEconomyService:
             return "level_low", dungeon
         if int(player.get("energy", 100)) < dungeon["energy_cost"]:
             return "energy_low", dungeon
+        await self.gameplay.repo.players.update_one(
+            {"telegram_id": telegram_id, "energy": {"$exists": False}},
+            {"$set": {"energy": 100}},
+        )
         result = await self.gameplay.repo.players.update_one(
             {"telegram_id": telegram_id, "energy": {"$gte": dungeon["energy_cost"]}},
             {"$inc": {"energy": -dungeon["energy_cost"]}},
