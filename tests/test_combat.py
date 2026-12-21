@@ -52,11 +52,11 @@ def test_dodge_reduces_incoming_damage(monkeypatch):
         strength=12, defense=10,
     )
     normal = resolve_turn(
-        action="guard", player_hp=100, player_mana=50, enemy_hp=80,
+        action="strike", player_hp=100, player_mana=50, enemy_hp=80,
         strength=12, defense=10,
     )
     assert dodged.player_hp < 100
-    assert dodged.player_hp <= normal.player_hp
+    assert dodged.player_hp > normal.player_hp
 
 
 def test_burn_ticks_and_expires(monkeypatch):
