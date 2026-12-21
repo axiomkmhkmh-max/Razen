@@ -154,16 +154,19 @@ def item_by_id(item_id: str) -> dict | None:
             "amulet": "mana", "boots": "speed", "focus": "magic_power",
             "relic": "reputation", "cloak": "evasion", "gloves": "accuracy",
             "belt": "hp"}[slot]
+    stat_value = int(base * multiplier) + level
+    effect_power = int((3 + index % 9) * multiplier)
+    normalized_power = (stat_value + effect_power * 1.5) / multiplier
     return {
         "id": item_id,
         "name_en": f"{RANKS[rank_index].title()} {family.title()} {slot.title()} #{index:05d}",
         "name_fa": f"{RANKS_FA[rank_index]} {FAMILIES_FA[n % 20]} {SLOTS_FA[(n // 2000) % 10]} شماره {index:05d}",
         "family": family, "material": material, "rank": RANKS[rank_index],
         "rank_index": rank_index, "slot": slot, "level": level,
-        "stats": {stat: int(base * multiplier) + level},
+        "stats": {stat: stat_value},
         "effect": ITEM_EFFECTS[(index - 1) % len(ITEM_EFFECTS)],
-        "effect_power": int((3 + index % 9) * multiplier),
-        "sell_value": int((base * 7 + rank_index * 35) * multiplier),
+        "effect_power": effect_power,
+        "sell_value": max(1, round(normalized_power * 5 + rank_index * 18)),
         "craft_cost": (
             {"mana_crystal": 3 + rank_index * 3}
             if material == "mana_crystal"
