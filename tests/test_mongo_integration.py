@@ -166,7 +166,7 @@ async def test_coop_dungeon_stage_progression_and_reward_claim():
         status, run = await service.create(501, "dungeon_0008")
         assert status == "created"
         run_id = str(run["_id"])
-        status, joined = await service.join(run_id, 502, "healer")
+        status, _joined = await service.join(run_id, 502, "healer")
         assert status == "joined"
         await database["coop_dungeon_runs"].update_one(
             {"_id": run["_id"]}, {"$set": {"stage_hp": 1}}
