@@ -16,3 +16,10 @@ def test_item_rank_increases_effective_power_budget():
     assert low["rank_index"] == 0
     assert high["rank_index"] == 0  # slot rotation does not silently change rank
     assert item_power_score(low) > 0
+
+
+def test_generated_sell_values_reflect_rank_and_normalized_power():
+    common = item_by_id("item_0001")
+    uncommon = item_by_id("item_0201")
+    assert uncommon["rank_index"] > common["rank_index"]
+    assert uncommon["sell_value"] > common["sell_value"]
