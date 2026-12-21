@@ -318,7 +318,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
                 lines.append(messages(locale)["catalogue_list_item"].format(
                     id=entry["id"], rank=entry["rank"], slot=entry["slot"],
                     family=entry["family"], effect=entry["effect"]))
-        await message.answer("\\n".join(lines))
+        await message.answer("\n".join(lines))
 
     async def start_catalogue_boss(message: Message, locale: str, boss_id: str) -> None:
         status, fight = await boss_fights.start(message.from_user.id, boss_id)
