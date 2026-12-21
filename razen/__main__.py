@@ -38,7 +38,8 @@ async def main() -> None:
     await operations_repository.ensure_indexes()
     mini_games = MiniGameService(database)
     await mini_games.ensure_indexes()
-    boss_fights = BossFightService(database)\n    await boss_fights.ensure_indexes()
+    boss_fights = BossFightService(database)
+    await boss_fights.ensure_indexes()
     dungeon_runs = DungeonRunService(database)
     await dungeon_runs.ensure_indexes()
 
