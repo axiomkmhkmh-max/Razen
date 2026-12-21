@@ -504,6 +504,9 @@ def register_text_handlers(dispatcher, players: PlayerService, grimoires: Grimoi
         if not message.text or message.text.startswith("/"):
             return
         locale = locale_for(message.from_user.language_code, "fa")
+        if await operations.player_is_banned(message.from_user.id):
+            await message.answer(messages(locale)["player_banned"])
+            return
         if await players.registration_pending(message.from_user.id):
             result = await players.register_name(message.from_user.id, message.text, locale)
             key = {"created": "registration_complete", "invalid": "name_invalid",
