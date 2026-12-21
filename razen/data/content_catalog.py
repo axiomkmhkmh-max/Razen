@@ -127,7 +127,7 @@ def item_by_id(item_id: str) -> dict | None:
     material = MATERIALS[(n // 20) % 10]
     rank_index = (n // 200) % 10
     slot = SLOTS[(n // 2000) % 10]
-    level = 1 + (n // 20000) * 10
+    level = 1 + rank_index * 10 + ((n // 2000) % 10) * 2
     # The 20,000 unique ids cover 20 families × 10 materials × 10 ranks × 10 slots.
     multiplier = RANK_MULTIPLIERS[rank_index]
     base = 4 + (index % 17)
