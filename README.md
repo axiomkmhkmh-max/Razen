@@ -13,13 +13,16 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 ## Implemented systems
 
 - Python 3.11+, aiogram 3 and asynchronous PyMongo.
-- Persian/English exact-phrase routing, persistent registration sessions and unique player/name indexes.
+- Persian/English phrase routing, persistent registration sessions and unique player/name indexes.
 - One-time random grimoire award with atomic persistence.
-- Character progression domain rules, experience awards and derived base-stat growth.
-- Starter spell catalogue filtered by grimoire affinity and player level.
-- Server-authoritative turn combat with mana costs, attack, guard and healing actions.
-- Persistent battle sessions stored per player.
-- Shared world exploration counters and region records.
+- Character progression, experience awards and derived base-stat growth.
+- Grimoire-affinity spell catalogue and spellbook.
+- Level-scaled enemy encounters, strike/guard/dodge actions, mana costs and persistent burn/stun effects.
+- Persistent battle sessions with enemy-specific experience and gold rewards.
+- Shared-world exploration counters and region records.
+- Region-specific resource gathering and shared regional resource statistics.
+- Level-gated dungeon trials with energy costs, experience, gold and material rewards.
+- Player inventory, crafting recipes and player-to-player market listings with purchase locking.
 - Initial magic-knight squad creation, membership and five-member capacity.
 - Automated tests for phrase routing, grimoire rules, progression and combat.
 - GitHub Actions CI using Ruff and pytest.
@@ -31,19 +34,25 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 | شروع ماجراجویی | begin adventure | Begin character registration |
 | دنیای من | my world | Show character profile |
 | مراسم گریمور | grimoire ceremony | Receive the one-time random grimoire |
-| تمرین جادو | train magic | Gain 25 experience |
+| تمرین جادو | train magic | Gain experience |
 | دفتر جادو | spellbook | View spells unlocked by affinity and level |
-| شروع نبرد | start battle | Start a persisted test encounter |
-| ضربه / دفاع | strike / guard | Choose a combat action |
+| شروع نبرد | start battle | Start a level-scaled encounter |
+| ضربه / دفاع / جا خالی | strike / guard / dodge | Choose a combat action |
 | جادو fire_bolt | cast fire_bolt | Cast an available spell |
-| اکتشاف | explore | Record exploration in the shared world |
-| جنگل زمرد | emerald forest | Explore a named region |
-| ویرانه‌های باستانی | ancient ruins | Explore a named region |
+| اکتشاف / جنگل زمرد | explore / emerald forest | Explore the shared world |
+| جمع‌آوری جنگل زمرد | gather forest | Collect regional resources |
+| سیاه‌چال جنگل | emerald trial | Clear a level-gated dungeon |
+| خزانه باستانی | ancient vault | Clear a higher-level dungeon |
+| کیف من | inventory | View materials and gold |
+| ساخت آیتم mana_potion | craft mana_potion | Craft an item from materials |
+| بازار | market | Browse active player listings |
+| فروش ITEM تعداد قیمت | sell ITEM QUANTITY PRICE | List owned items |
+| خرید LISTING_ID | buy LISTING_ID | Purchase an active listing |
 | ساخت جوخه NAME | create squad NAME | Create a squad |
 | عضویت جوخه NAME | join squad NAME | Join a squad |
 | جوخه من | my squad | View squad details |
 
-Spell keys currently available are defined in `razen/data/spells.py`. A spell can only be cast when its affinity matches the player's grimoire and its level requirement is met.
+Spell keys, enemy templates, regions, dungeon rewards and recipes are defined in versioned data modules. A spell can only be cast when its affinity matches the player's grimoire and its level requirement is met.
 
 ## Architecture
 

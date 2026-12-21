@@ -56,6 +56,8 @@ class PlayerRepository:
             "experience": 0,
             "stats": {"hp": 100, "mana": 100, "strength": 10, "defense": 10, "speed": 10},
             "grimoire": None,
+            "gold": 100,
+            "energy": 100,
             "created_at": now,
             "updated_at": now,
             "schema_version": 1,

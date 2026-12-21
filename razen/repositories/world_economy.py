@@ -1,0 +1,127 @@
+"""Persistence for shared exploration, dungeon runs, inventory and player market."""
+
+from datetime import UTC, datetime
+
+from bson import ObjectId
+from bson.errors import InvalidId
+from pymongo import ASCENDING, ReturnDocument
+
+
+class WorldEconomyRepository:
+    def __init__(self, database):
+        self.players = database["players"]
+        self.world = database["shared_world"]
+        self.inventory = database["player_inventory"]
+        self.market = database["market_listings"]
+
+    async def ensure_indexes(self) -> None:
+        await self.inventory.create_index([("telegram_id", ASCENDING)], unique=True)
+        await self.market.create_index([("status", ASCENDING), ("created_at", ASCENDING)])
+        await self.market.create_index([("seller_id", ASCENDING), ("status", ASCENDING)])
+
+    async def initialize_wallet(self, telegram_id: int) -> None:
+        await self.players.update_one(
+            {"telegram_id": telegram_id, "gold": {"$exists": False}},
+            {"$set": {"gold": 100}},
+        )
+        await self.players.update_one(
+            {"telegram_id": telegram_id, "energy": {"$exists": False}},
+            {"$set": {"energy": 100}},
+        )
+
+    async def inventory_for(self, telegram_id: int) -> dict:
+        await self.initialize_wallet(telegram_id)
+        doc = await self.inventory.find_one({"telegram_id": telegram_id}) or {}
+        return doc.get("items", {})
+
+    async def add_items(self, telegram_id: int, items: dict[str, int]) -> None:
+        increments = {f"items.{key}": amount for key, amount in items.items() if amount}
+        if increments:
+            await self.inventory.update_one(
+                {"telegram_id": telegram_id},
+                {"$setOnInsert": {"created_at": datetime.now(UTC)}, "$inc": increments},
+                upsert=True,
+            )
+
+    async def consume_items(self, telegram_id: int, items: dict[str, int]) -> bool:
+        query = {"telegram_id": telegram_id}
+        query.update({f"items.{key}": {"$gte": amount} for key, amount in items.items()})
+        updates = {f"items.{key}": -amount for key, amount in items.items()}
+        result = await self.inventory.update_one(query, {"$inc": updates})
+        return result.modified_count == 1
+
+    async def credit_gold(self, telegram_id: int, amount: int) -> None:
+        await self.initialize_wallet(telegram_id)
+        await self.players.update_one(
+            {"telegram_id": telegram_id},
+            {"$inc": {"gold": amount}, "$set": {"updated_at": datetime.now(UTC)}},
+        )
+
+    async def spend_gold(self, telegram_id: int, amount: int) -> bool:
+        await self.initialize_wallet(telegram_id)
+        result = await self.players.update_one(
+            {"telegram_id": telegram_id, "gold": {"$gte": amount}},
+            {"$inc": {"gold": -amount}, "$set": {"updated_at": datetime.now(UTC)}},
+        )
+        return result.modified_count == 1
+
+    async def collect_region(self, telegram_id: int, region: str, resource: str, amount: int) -> int:
+        await self.add_items(telegram_id, {resource: amount})
+        await self.world.update_one(
+            {"_id": "world"},
+            {"$setOnInsert": {"created_at": datetime.now(UTC)},
+             "$inc": {"explorations": 1, f"regions.{region}": 1,
+                      f"resources_gathered.{resource}": amount}},
+            upsert=True,
+        )
+        return amount
+
+    async def complete_dungeon(self, telegram_id: int, dungeon: str,
+                               gold: int, drops: dict[str, int]) -> None:
+        await self.add_items(telegram_id, drops)
+        await self.credit_gold(telegram_id, gold)
+        await self.world.update_one(
+            {"_id": "world"},
+            {"$setOnInsert": {"created_at": datetime.now(UTC)},
+             "$inc": {"dungeons_cleared": 1, f"dungeons.{dungeon}": 1}},
+            upsert=True,
+        )
+
+    async def create_listing(self, seller_id: int, item: str, quantity: int,
+                             price: int) -> str | None:
+        if not await self.consume_items(seller_id, {item: quantity}):
+            return None
+        result = await self.market.insert_one({
+            "seller_id": seller_id, "item": item, "quantity": quantity,
+            "price": price, "status": "active", "created_at": datetime.now(UTC),
+        })
+        return str(result.inserted_id)
+
+    async def buy_listing(self, buyer_id: int, listing_id: str) -> bool:
+        try:
+            object_id = ObjectId(listing_id)
+        except (InvalidId, TypeError):
+            return False
+        listing = await self.market.find_one_and_update(
+            {"_id": object_id, "status": "active", "seller_id": {"$ne": buyer_id}},
+            {"$set": {"status": "processing", "buyer_id": buyer_id}},
+            return_document=ReturnDocument.AFTER,
+        )
+        if listing is None:
+            return False
+        if not await self.spend_gold(buyer_id, int(listing["price"])):
+            await self.market.update_one(
+                {"_id": object_id, "status": "processing"},
+                {"$set": {"status": "active"}, "$unset": {"buyer_id": ""}},
+            )
+            return False
+        await self.credit_gold(int(listing["seller_id"]), int(listing["price"]))
+        await self.add_items(buyer_id, {listing["item"]: int(listing["quantity"])})
+        await self.market.update_one(
+            {"_id": object_id, "status": "processing"}, {"$set": {"status": "sold"}}
+        )
+        return True
+
+    async def active_listings(self, limit: int = 10) -> list[dict]:
+        cursor = self.market.find({"status": "active"}).sort("created_at", -1).limit(limit)
+        return await cursor.to_list(length=limit)
