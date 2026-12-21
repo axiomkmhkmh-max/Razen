@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from razen.data.content_catalog import item_by_id
+from razen.data.content_catalog import MATERIALS, item_by_id
 from razen.data.endgame import EQUIPMENT, WORLD_BOSSES, WORLD_EVENTS
 from razen.domain.operations import cooldown_seconds, valid_equipment
 from razen.repositories.operations import OperationsRepository
@@ -129,3 +129,67 @@ class OperationsService:
             return False, None
         await self.repo.audit_action(telegram_id, "admin_world_status", "success")
         return True, {"event": await self.active_event(), "metrics": await self.repo.admin_metrics()}
+
+
+    async def player_is_banned(self, telegram_id: int) -> bool:
+        if self.is_admin(telegram_id):
+            return False
+        player = await self.repo.players.find_one(
+            {"telegram_id": telegram_id}, {"moderation.banned": 1}
+        )
+        return bool((player or {}).get("moderation", {}).get("banned", False))
+
+    async def admin_ban_player(self, actor_id: int, target_id: int, banned: bool) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_ban", "denied",
+                                         {"target": target_id})
+            return "admin_denied"
+        result = await self.repo.players.update_one(
+            {"telegram_id": target_id},
+            {"$set": {"moderation.banned": banned,
+                      "moderation.updated_at": datetime.now(UTC)}},
+        )
+        if result.matched_count != 1:
+            return "no_character"
+        await self.repo.audit_action(actor_id, "admin_ban", "success",
+                                     {"target": target_id, "banned": banned})
+        return "admin_updated"
+
+    async def admin_grant_gold(self, actor_id: int, target_id: int, amount: int) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_grant_gold", "denied",
+                                         {"target": target_id})
+            return "admin_denied"
+        if not 1 <= amount <= 10_000_000:
+            return "admin_invalid_amount"
+        result = await self.repo.players.update_one(
+            {"telegram_id": target_id},
+            {"$inc": {"gold": amount}, "$set": {"updated_at": datetime.now(UTC)}},
+        )
+        if result.matched_count != 1:
+            return "no_character"
+        await self.repo.audit_action(actor_id, "admin_grant_gold", "success",
+                                     {"target": target_id, "amount": amount})
+        return "admin_updated"
+
+    async def admin_grant_item(self, actor_id: int, target_id: int,
+                               item_key: str, amount: int) -> str:
+        if not self.is_admin(actor_id):
+            await self.repo.audit_action(actor_id, "admin_grant_item", "denied",
+                                         {"target": target_id, "item": item_key})
+            return "admin_denied"
+        if not 1 <= amount <= 100_000 or (
+            item_by_id(item_key) is None and item_key not in MATERIALS
+        ):
+            return "admin_invalid_amount"
+        if await self.repo.players.find_one({"telegram_id": target_id}, {"_id": 1}) is None:
+            return "no_character"
+        await self.repo.inventory.update_one(
+            {"telegram_id": target_id},
+            {"$setOnInsert": {"created_at": datetime.now(UTC)},
+             "$inc": {f"items.{item_key}": amount}},
+            upsert=True,
+        )
+        await self.repo.audit_action(actor_id, "admin_grant_item", "success",
+                                     {"target": target_id, "item": item_key, "amount": amount})
+        return "admin_updated"
