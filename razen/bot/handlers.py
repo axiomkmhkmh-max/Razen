@@ -286,7 +286,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             dungeon=run["dungeon_id"], stage=run["stage"],
             stages=run["dungeon"]["stages"], stage_hp=run["stage_hp"],
             boss_hp=run["boss_hp"], hp=run["player_hp"], mana=run["player_mana"],
-            xp=run["dungeon"]["reward_xp"], gold=run["dungeon"]["reward_gold"],
+            xp=run["dungeon"]["reward_xp"], gold=run["dungeon"]["reward_gold"],\n            mechanic=run.get("stage_profile", {}).get("mechanic", "—"),
             material=run["dungeon"]["reward_material"]))
 
     async def start_catalogue_boss(message: Message, locale: str, boss_id: str) -> None:
