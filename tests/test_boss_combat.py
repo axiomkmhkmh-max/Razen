@@ -57,3 +57,18 @@ def test_boss_ability_profiles_differ_by_archetype():
     assert [skill["kind"] for skill in brute["skills"]] != [
         skill["kind"] for skill in assassin["skills"]
     ]
+
+
+def test_boss_stun_ability_reduces_player_attack(monkeypatch):
+    monkeypatch.setattr("razen.domain.boss_combat.secrets.randbelow", lambda _: 0)
+    boss = boss_by_id("boss_0006")
+    normal = resolve_boss_round(
+        boss=boss, boss_hp=boss["hp"], player_hp=1000, player_mana=100,
+        strength=20, defense=0, action="strike", turn=1,
+    )
+    stunned = resolve_boss_round(
+        boss=boss, boss_hp=boss["hp"], player_hp=1000, player_mana=100,
+        strength=20, defense=0, action="strike", turn=5,
+    )
+    assert stunned["boss_hp"] > normal["boss_hp"]
+    assert stunned["boss_skill"].endswith("ability_3")
