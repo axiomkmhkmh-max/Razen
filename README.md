@@ -30,7 +30,12 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 - Player and squad leaderboards for competitive progression.
 - Atomic action cooldown records and append-only audit events for anti-abuse visibility.
 - Optional Telegram audit-channel notifications for admin actions, cooldowns and moderation.
-- Admin world-status metrics for players, bosses, events and audit volume.
+- Admin world-status metrics, persistent maintenance switch, player-level controls and bounded concurrent broadcast.
+- Persistent role-based cooperative raids with tank/healer/striker/support contributions, one-action-per-round locking, boss retaliation and party defeat.
+- Branching dungeon routes with persisted decisions, route-specific HP/mana and reward modifiers.
+- Normalized item power/economy diagnostics and exhaustive metadata validation across the generated catalogue.
+- Startup connectivity checks for MongoDB and Telegram before polling; Railway worker and restart configuration.
+- Opt-in real MongoDB and Telegram API integration smoke tests (credentials supplied only through environment variables).
 - Automated tests for phrase routing, grimoire rules, progression and combat.
 - GitHub Actions CI using Ruff and pytest.
 
@@ -65,6 +70,13 @@ A shared-world, text-first magical MMORPG for Telegram, inspired by magical-knig
 | رویداد جهانی | world event | View active timed event |
 | فعال‌سازی رویداد mana_surge | start event mana_surge | Admin-only world event activation |
 | وضعیت مدیریت | admin status | Admin-only operational metrics |
+| ساخت رید boss_0001 | create raid boss_0001 | Create a cooperative raid |
+| عضویت رید RAID_ID healer | join raid RAID_ID healer | Join a raid with a role |
+| حرکت رید RAID_ID strike | raid action RAID_ID strike | Submit a raid-round action |
+| انتخاب مسیر left | choose path left | Choose a branching dungeon route |
+| مدیریت تعمیرات روشن | admin maintenance on | Pause non-admin gameplay |
+| تنظیم سطح ID LEVEL | set level ID LEVEL | Admin player-level adjustment |
+| اعلان همگانی TEXT | broadcast TEXT | Admin broadcast to registered players |
 
 Spell keys, enemy templates, regions, dungeon rewards and recipes are defined in versioned data modules. A spell can only be cast when its affinity matches the player's grimoire and its level requirement is met.
 
@@ -100,3 +112,14 @@ Never commit secrets or production player data.
 ## Optional audit channel
 
 Set `LOG_CHANNEL_ID` to a Telegram channel or group ID and add the bot with permission to post messages. Admin actions, moderation changes and anti-abuse cooldown events are then mirrored to that channel. Database audit records remain the persistent source of truth.
+
+
+## Integration and deployment verification
+
+- The process now pings MongoDB and calls Telegram `getMe` before polling. A bad database URI or bot token therefore fails visibly at startup instead of appearing as a silent idle bot.
+- Railway uses `railway.json` and a `worker` Procfile process with `python -m razen`; configure `BOT_TOKEN`, `MONGODB_URI`, `MONGODB_DATABASE`, and `ADMIN_IDS` as Railway variables.
+- Optional live integration tests:
+  - `RAZEN_TEST_MONGODB_URI=<isolated-test-database-uri> pytest -q tests/test_mongo_integration.py`
+  - `RAZEN_TEST_BOT_TOKEN=<test-bot-token> pytest -q tests/test_telegram_integration.py`
+- These live tests are skipped when their dedicated environment variables are absent. They do not use production credentials or modify production data.
+- The item balance module reports a normalized power score and recommended sell value; it is a diagnostic baseline, not a substitute for live economy telemetry and player cohort tuning.
