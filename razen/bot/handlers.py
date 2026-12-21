@@ -148,7 +148,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
                 lines.append(f"• {ITEM_NAMES[key][0 if locale == 'fa' else 1]} × {quantity}")
             elif item_by_id(key):
                 generated = item_by_id(key)
-                lines.append(f"• {key} [{generated['rank']}/{generated['slot']}] × {quantity}")
+                lines.append(f"• {generated['name_fa' if locale == 'fa' else 'name_en']} [{generated['rank']}/{generated['slot']}] × {quantity}")
         await message.answer("\n".join(lines))
 
     async def gather(message: Message, locale: str, region: str) -> None:
@@ -391,7 +391,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
                 defense=boss["defense"], style=boss["ai_style"]),
         ]
         for skill in boss["skills"]:
-            lines.append(f"• {skill['id']} — {skill['kind']} | {skill['power']} DMG/Power | CD {skill['cooldown']}")
+            lines.append(f"• {skill['name']} — {skill['kind']} | {skill['power']} DMG/Power | CD {skill['cooldown']}")
         await message.answer("\n".join(lines))
 
     async def inspect_dungeon(message: Message, locale: str, dungeon_id: str) -> None:
@@ -414,7 +414,7 @@ def build_text_router(players: PlayerService, grimoires: GrimoireService,
             return
         stat, value = next(iter(item["stats"].items()))
         await message.answer(messages(locale)["catalogue_item"].format(
-            item=item["id"], rank=item["rank"], slot=item["slot"],
+            item=item["name_fa" if locale == "fa" else "name_en"], rank=item["rank"], slot=item["slot"],
             family=item["family"], stat=stat, value=value,
             effect=item["effect"], power=item["effect_power"],
             material=item["material"], cost=", ".join(
