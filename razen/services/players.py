@@ -49,6 +49,12 @@ class PlayerService:
             return "missing", {}
         phrase = normalize_phrase(value)
         step = session.get("step", "awaiting_region")
+        # Migrate sessions created by the previous one-step signup flow.
+        if step == "awaiting_name" and not session.get("region"):
+            await self.players.update_registration(
+                telegram_id, "awaiting_name", {"region": "clover", "combat_style": "tactical"}
+            )
+            session = await self.players.get_registration(telegram_id) or session
 
         if phrase in CANCEL:
             await self.players.clear_registration(telegram_id)
