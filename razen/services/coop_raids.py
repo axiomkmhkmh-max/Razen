@@ -15,7 +15,7 @@ class CoopRaidService:
         self.inventory = database["player_inventory"]
 
     async def ensure_indexes(self):
-        await self.raids.create_index([("status", 1), ("expires_at", 1)])
+        await self.raids.create_index([("expires_at", 1)], expireAfterSeconds=0)
         await self.raids.create_index(
             [("leader_id", 1)], unique=True,
             partialFilterExpression={"status": "open"},
