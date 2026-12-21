@@ -201,3 +201,40 @@ async def test_coop_dungeon_stage_progression_and_reward_claim():
     finally:
         await client.drop_database(database.name)
         await client.close()
+
+
+@pytest.mark.asyncio
+async def test_grimoire_registration_persists_steps_and_creates_styled_player():
+    uri = os.getenv("RAZEN_TEST_MONGODB_URI")
+    if not uri:
+        pytest.skip("RAZEN_TEST_MONGODB_URI is not configured")
+    from razen.repositories.players import PlayerRepository
+    from razen.services.players import PlayerService
+
+    client = AsyncMongoClient(uri, serverSelectionTimeoutMS=5000)
+    database = client[f"razen_registration_{uuid4().hex}"]
+    try:
+        repository = PlayerRepository(database)
+        await repository.ensure_indexes()
+        service = PlayerService(repository)
+        await service.begin_registration(901, "fa")
+        await service.submit_registration(901, "پادشاهی شبدر", "fa")
+
+        # A fresh service instance simulates a bot process restart.
+        resumed = PlayerService(PlayerRepository(database))
+        status, state = await resumed.submit_registration(901, "تهاجمی", "fa")
+        assert status == "step"
+        assert state["step"] == "awaiting_name"
+        await resumed.submit_registration(901, "AstaTest", "fa")
+        status, _ = await resumed.submit_registration(901, "تأیید", "fa")
+        assert status == "created"
+
+        player = await database["players"].find_one({"telegram_id": 901})
+        assert player["region"] == "clover"
+        assert player["combat_style"] == "aggressive"
+        assert player["stats"]["strength"] == 12
+        assert player["stats"]["defense"] == 9
+        assert await database["registration_sessions"].find_one({"telegram_id": 901}) is None
+    finally:
+        await client.drop_database(database.name)
+        await client.close()
