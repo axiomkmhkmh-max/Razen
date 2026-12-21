@@ -28,7 +28,7 @@ MESSAGES = {
         "leaderboard / squad leaderboard — competition\n"
         "world event — timed events\n"
         "start event mana_surge / admin status — admin only\n"
-        "help — show this message"
+        "daily mini game — daily challenge and reward\n"\n        "mini game answer NUMBER — submit your answer\n"\n        "inspect boss boss_0001 / inspect dungeon dungeon_0001 / inspect item item_0001\n"\n        "help — show this message"
     ),
     "name_invalid": "Your name must be between 2 and 24 characters. Try another name.",
     "name_taken": "That name is currently unavailable. Please choose another.",
@@ -93,5 +93,5 @@ MESSAGES = {
     "squad_rank_empty": "There are no squads to rank yet.",
     "squad_rank_title": "Magic Knight squad leaderboard",
     "battle_conflict": "Another action was processed at the same time. Check the current battle state.",
-    "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
+    "minigame_prompt": "RAZEN daily challenge\\nCalculate the expression and send: mini game answer NUMBER\\n{prompt}",\n    "minigame_no_game": "Start with “daily mini game” first.",\n    "minigame_wrong": "That answer is not correct. Try again.",\n    "minigame_completed": "You have already claimed today’s reward.",\n    "minigame_reward": "Correct! Daily reward: {xp} XP and {gold} gold.",\n    "catalogue_missing": "No catalogue entry matches that identifier.",\n    "catalogue_boss": "Boss: {name}\\nLevel: {level} | HP: {hp} | ATK: {attack} | DEF: {defense}\\nAI style: {style}\\nAbilities:",\n    "catalogue_dungeon": "Dungeon: {name}\\nEntry level: {level} | Stages: {stages} | Type: {kind}\\nHazard damage: {hazard}\\nRewards: {xp} XP / {gold} gold\\nFinal boss: {boss}\\nMechanics: {mechanics}",\n    "catalogue_item": "Item: {item}\\nRank: {rank} | Slot: {slot} | Family: {family}\\nStat: {stat} +{value}\\nSpecial effect: {effect} ({power})\\nCraft cost: {cost}\\nSell value: {sell} gold.",\n    "admin_status": "RAZEN Admin Center\\nPlayers: {players}\\nActive bosses: {bosses}\\nActive events: {events}\\nAudit records: {audits}",
 }
