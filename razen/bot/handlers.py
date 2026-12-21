@@ -42,11 +42,20 @@ def build_text_router(players: PlayerService) -> TextRouter:
                 name=player["name"], level=player["level"]
             ))
             return
+        await players.begin_registration(message.from_user.id, locale)
         await message.answer(messages(locale)["registration_name"])
 
     text_router.register("help", {"راهنما", "help"}, show_help)
-    text_router.register("profile", {"دنیای من", "پروفایل من", "شخصیت من", "my world", "my profile"}, show_profile)
-    text_router.register("begin", {"شروع ماجراجویی", "شروع بازی", "begin adventure", "start adventure"}, begin)
+    text_router.register(
+        "profile",
+        {"دنیای من", "پروفایل من", "شخصیت من", "my world", "my profile"},
+        show_profile,
+    )
+    text_router.register(
+        "begin",
+        {"شروع ماجراجویی", "شروع بازی", "begin adventure", "start adventure"},
+        begin,
+    )
     return text_router
 
 
@@ -64,6 +73,18 @@ def register_text_handlers(dispatcher, players: PlayerService) -> None:
         if not message.text or message.text.startswith("/"):
             return
         locale = locale_for(message.from_user.language_code, "fa")
+
+        # A pending registration consumes the next plain-text message as the name.
+        if await players.registration_pending(message.from_user.id):
+            result = await players.register_name(message.from_user.id, message.text, locale)
+            key = {
+                "created": "registration_complete",
+                "invalid": "name_invalid",
+                "taken": "name_taken",
+            }[result]
+            await message.answer(messages(locale)[key])
+            return
+
         route = text_router.resolve(message.text)
         if route is None:
             await message.answer(messages(locale)["unknown"])
