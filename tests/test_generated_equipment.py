@@ -1,6 +1,6 @@
 from razen.data.content_catalog import item_by_id
 from razen.domain.combat import resolve_turn
-from razen.domain.operations import equipped_item_effects, equipment_bonuses
+from razen.domain.operations import equipment_bonuses, equipped_item_effects
 
 
 def test_generated_equipment_contributes_stats_and_combat_effects():
