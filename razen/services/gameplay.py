@@ -52,6 +52,7 @@ class GameplayService:
             "enemy": enemy_key,
             "enemy_name": enemy["fa"] if locale == "fa" else enemy["en"],
             "enemy_attack": enemy["attack"],
+            "enemy_style": enemy.get("style", "balanced"),
             "enemy_xp": enemy["xp"],
             "enemy_gold": enemy["gold"],
             "enemy_hp": enemy["hp"] + max(0, level - enemy["min_level"]) * 14,
@@ -93,6 +94,8 @@ class GameplayService:
             enemy_attack=battle.get("enemy_attack", 12),
             enemy_status=battle.get("enemy_status"),
             enemy_status_turns=battle.get("enemy_status_turns", 0),
+            enemy_style=battle.get("enemy_style", "balanced"),
+            turn_number=int(battle.get("turn", 0)) + 1,
         )
         battle.update({
             "player_hp": result.player_hp,
