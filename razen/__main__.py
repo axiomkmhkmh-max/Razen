@@ -8,11 +8,11 @@ from pymongo import AsyncMongoClient
 
 from razen.bot.handlers import register_text_handlers
 from razen.config import get_settings
-from razen.repositories.gameplay import GameplayRepository
+from razen.repositories.gameplay import GameplayRepository\nfrom razen.repositories.world_economy import WorldEconomyRepository
 from razen.repositories.players import PlayerRepository
 from razen.services.gameplay import GameplayService
 from razen.services.grimoires import GrimoireService
-from razen.services.players import PlayerService
+from razen.services.players import PlayerService\nfrom razen.services.world_economy import WorldEconomyService
 
 
 async def main() -> None:
@@ -24,13 +24,13 @@ async def main() -> None:
     players = PlayerRepository(database)
     gameplay_repository = GameplayRepository(database)
     await players.ensure_indexes()
-    await gameplay_repository.ensure_indexes()
+    await gameplay_repository.ensure_indexes()\n    world_repository = WorldEconomyRepository(database)\n    await world_repository.ensure_indexes()
 
     bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher()
     register_text_handlers(
         dispatcher, PlayerService(players), GrimoireService(players),
-        GameplayService(gameplay_repository),
+        GameplayService(gameplay_repository),\n        WorldEconomyService(world_repository, GameplayService(gameplay_repository)),
     )
 
     try:
