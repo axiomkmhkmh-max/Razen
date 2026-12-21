@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 from pymongo.errors import DuplicateKeyError
 
-from razen.data.content_catalog import boss_by_id
+from razen.data.content_catalog import boss_by_id\nfrom razen.data.endgame import EQUIPMENT\nfrom razen.domain.operations import equipment_bonuses, equipped_item_effects
 from razen.data.spells import SPELLS
 from razen.domain.boss_combat import resolve_boss_round
 
@@ -61,7 +61,7 @@ class BossFightService:
             boss=fight["boss"], boss_hp=int(fight["boss_hp"]),
             player_hp=int(fight["player_hp"]), player_mana=int(fight["player_mana"]),
             strength=int(stats.get("strength", 10)), defense=int(stats.get("defense", 10)),
-            action=action, turn=int(fight.get("turn", 0)) + 1, spell=spell,
+            action=action, turn=int(fight.get("turn", 0)) + 1, spell=spell,\n            gear_effects=equipped_item_effects(player.get("equipment", {}), EQUIPMENT),
         )
         if result["message"] == "low_mana":
             return "low_mana", fight
