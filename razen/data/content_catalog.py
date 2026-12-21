@@ -60,7 +60,7 @@ def boss_by_id(boss_id: str) -> dict | None:
         {"id": f"{archetype[0]}_{index}_hex", "kind": "debuff", "power": int(attack * 0.7), "cooldown": 3},
     ]
     if archetype[3] == "summoner":
-        skills.append({"id": "summon_minions", "kind": "summon", "power": int(attack * 0.55), "cooldown": 5})
+        skills.append({"id": f"{archetype[0]}_{index}_summon", "kind": "summon", "power": int(attack * 0.55), "cooldown": 5})
     return {
         "id": boss_id, "index": index, "name_en": f"{archetype[1]} {title}",
         "name_fa": f"{archetype[2]} {('در ' + biome)}",
