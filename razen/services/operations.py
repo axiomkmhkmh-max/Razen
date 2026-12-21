@@ -24,6 +24,9 @@ class OperationsService:
                                      "allowed" if allowed else "rate_limited")
         return allowed
 
+    async def claim_action(self, telegram_id: int, action: str) -> bool:
+        return await self._allowed(telegram_id, action)
+
     async def boss_status(self, boss_key: str = "demon_king") -> tuple[str, dict | None]:
         data = WORLD_BOSSES.get(boss_key)
         if data is None:
