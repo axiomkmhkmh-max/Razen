@@ -50,6 +50,8 @@ class OperationsService:
             return "boss_defeated", boss, 0
         await self.repo.audit_action(telegram_id, "boss_attack", "damage",
                                      {"boss": boss_key, "damage": damage})
+        if updated["status"] == "defeated":
+            await self.repo.distribute_boss_rewards(updated["_id"], data["drop"])
         return "boss_defeated" if updated["status"] == "defeated" else "boss_hit", updated, damage
 
     async def active_event(self) -> dict | None:
@@ -105,8 +107,12 @@ class OperationsService:
     async def leaderboard(self) -> list[dict]:
         return await self.repo.leaderboard()
 
+    async def squad_leaderboard(self) -> list[dict]:
+        return await self.repo.squad_leaderboard()
+
     async def admin_world_status(self, telegram_id: int) -> tuple[bool, dict | None]:
         if not self.is_admin(telegram_id):
             await self.repo.audit_action(telegram_id, "admin_world_status", "denied")
             return False, None
-        return True, {"event": await self.active_event()}
+        await self.repo.audit_action(telegram_id, "admin_world_status", "success")
+        return True, {"event": await self.active_event(), "metrics": await self.repo.admin_metrics()}
