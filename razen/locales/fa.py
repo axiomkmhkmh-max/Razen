@@ -130,5 +130,8 @@ MESSAGES = {
     "catalogue_boss": "باس: {name}\\nسطح: {level} | HP: {hp} | ATK: {attack} | DEF: {defense}\\nسبک هوش مصنوعی: {style}\\nتوانایی‌ها:",
     "catalogue_dungeon": "سیاه‌چال: {name}\\nسطح ورود: {level} | مراحل: {stages} | نوع: {kind}\\nآسیب محیطی: {hazard}\\nپاداش: {xp} XP / {gold} Gold\\nباس نهایی: {boss}\\nمکانیک‌ها: {mechanics}",
     "catalogue_item": "آیتم: {item}\\nرده: {rank} | جایگاه: {slot} | خانواده: {family}\\nویژگی: {stat} +{value}\\nاثر ویژه: {effect} ({power})\\nهزینه ساخت: {cost}\\nارزش فروش: {sell} طلا.",
+    "player_banned": "دسترسی این حساب به بازی موقتاً مسدود شده است.",
+    "admin_updated": "عملیات مدیریتی با موفقیت انجام شد.",
+    "admin_invalid_amount": "شناسه یا مقدار واردشده معتبر نیست.",
     "admin_status": "مرکز مدیریت RAZEN\\nبازیکنان: {players}\\nباس‌های فعال: {bosses}\\nرویدادهای فعال: {events}\\nگزارش‌های ثبت‌شده: {audits}",
 }
