@@ -8,6 +8,7 @@ MESSAGES = {
     "raid_join_failed": "Could not join; raid may be closed/full or role invalid.",
     "raid_action_format": "Format: raid action RAID_ID strike|guard|heal|mark",
     "raid_action_result": "Raid status | Round {round}\nBoss HP: {boss_hp}\nParty health: {party_hp}\nMembers: {members}",
+    "raid_cleared": "Raid cleared! Each eligible member receives {xp} XP and {gold} gold. Drop: {drop}",
     "raid_action_failed": "Raid action failed. Check membership, ID and action.",
     "dungeon_branch_chosen": "Path selected. Next node: {node}\nPath effect: {modifier}",
     "branch_unavailable": "This dungeon has no active branching path.",
