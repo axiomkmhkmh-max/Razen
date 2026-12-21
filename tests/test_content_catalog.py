@@ -33,3 +33,6 @@ def test_generated_bosses_have_unique_profiles_and_skill_sets():
     assert len(bosses) == 400
     assert len({boss["archetype"] for boss in bosses}) == 10
     assert all(len(boss["skills"]) >= 4 and boss["attack"] > 0 for boss in bosses)
+    ability_ids = [skill["id"] for boss in bosses for skill in boss["skills"]]
+    assert len(ability_ids) == len(set(ability_ids))
+    assert all(skill["power"] > 0 for boss in bosses for skill in boss["skills"])
