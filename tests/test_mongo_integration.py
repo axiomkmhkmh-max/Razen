@@ -6,7 +6,10 @@ from uuid import uuid4
 import pytest
 from pymongo import AsyncMongoClient
 
+from razen.repositories.operations import OperationsRepository
 from razen.services.coop_raids import CoopRaidService
+from razen.services.dungeon_runs import DungeonRunService
+from razen.services.operations import OperationsService
 
 
 @pytest.mark.asyncio
@@ -80,6 +83,59 @@ async def test_coop_raid_concurrent_join_cap_and_actions():
         after = await database["coop_raids"].find_one({"_id": raid["_id"]})
         assert after["round"] == 1
         assert after["boss_hp"] < raid["boss_hp"]
+    finally:
+        await client.drop_database(database.name)
+        await client.close()
+
+
+
+@pytest.mark.asyncio
+async def test_branching_dungeon_choice_persists_route_effects():
+    uri = os.getenv("RAZEN_TEST_MONGODB_URI")
+    if not uri:
+        pytest.skip("RAZEN_TEST_MONGODB_URI is not configured")
+    client = AsyncMongoClient(uri, serverSelectionTimeoutMS=5000)
+    database = client[f"razen_branch_{uuid4().hex}"]
+    try:
+        await database["players"].insert_one({
+            "telegram_id": 301, "level": 99, "energy": 100,
+            "stats": {"hp": 100, "mana": 100, "strength": 20, "defense": 10},
+            "equipment": {},
+        })
+        service = DungeonRunService(database)
+        await service.ensure_indexes()
+        status, run = await service.start(301, "dungeon_0008")
+        assert status == "started"
+        assert run["branch_node"] == "sealed_hall"
+        status, chosen = await service.choose_path(301, "middle")
+        assert status == "branch_chosen"
+        assert chosen["branch_node"] == "sunken_archive"
+        assert chosen["branch_modifier"] == "cache"
+        assert chosen["player_mana"] == 100
+        assert chosen["branch_reward_multiplier"] == 1.2
+    finally:
+        await client.drop_database(database.name)
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_admin_world_controls_persist_and_enforce_allowlist():
+    uri = os.getenv("RAZEN_TEST_MONGODB_URI")
+    if not uri:
+        pytest.skip("RAZEN_TEST_MONGODB_URI is not configured")
+    client = AsyncMongoClient(uri, serverSelectionTimeoutMS=5000)
+    database = client[f"razen_admin_{uuid4().hex}"]
+    try:
+        await database["players"].insert_one({"telegram_id": 401, "level": 2})
+        repository = OperationsRepository(database)
+        await repository.ensure_indexes()
+        service = OperationsService(repository, admin_ids={999})
+        assert await service.set_maintenance(999, True) == "admin_updated"
+        assert await service.maintenance_enabled() is True
+        assert await service.set_maintenance(401, False) == "admin_denied"
+        assert await service.admin_set_level(999, 401, 75) == "admin_updated"
+        player = await database["players"].find_one({"telegram_id": 401})
+        assert player["level"] == 75
     finally:
         await client.drop_database(database.name)
         await client.close()
