@@ -36,3 +36,14 @@ def test_generated_bosses_have_unique_profiles_and_skill_sets():
     ability_ids = [skill["id"] for boss in bosses for skill in boss["skills"]]
     assert len(ability_ids) == len(set(ability_ids))
     assert all(skill["power"] > 0 for boss in bosses for skill in boss["skills"])
+
+
+def test_all_generated_entries_have_unique_player_facing_names():
+    bosses = list_catalogue("boss", 0, 400)
+    dungeons = list_catalogue("dungeon", 0, 1000)
+    assert len({boss["name_en"] for boss in bosses}) == 400
+    assert len({dungeon["name_en"] for dungeon in dungeons}) == 1000
+    item_names = set()
+    for offset in range(0, 20000, 100):
+        item_names.update(item["name_en"] for item in list_catalogue("item", offset, 100))
+    assert len(item_names) == 20000
