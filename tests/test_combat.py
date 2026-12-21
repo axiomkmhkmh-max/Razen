@@ -1,7 +1,8 @@
 from razen.domain.combat import resolve_turn
 
 
-def test_strike_damages_enemy_and_consumes_no_mana():
+def test_strike_damages_enemy_and_consumes_no_mana(monkeypatch):
+    monkeypatch.setattr("razen.domain.combat.secrets.randbelow", lambda _: 0)
     result = resolve_turn(
         action="strike", player_hp=100, player_mana=50, enemy_hp=80,
         strength=12, defense=10,
@@ -11,7 +12,8 @@ def test_strike_damages_enemy_and_consumes_no_mana():
     assert result.player_hp < 100
 
 
-def test_guard_reduces_incoming_damage():
+def test_guard_reduces_incoming_damage(monkeypatch):
+    monkeypatch.setattr("razen.domain.combat.secrets.randbelow", lambda _: 0)
     guarded = resolve_turn(
         action="guard", player_hp=100, player_mana=50, enemy_hp=80,
         strength=12, defense=10,
@@ -23,7 +25,8 @@ def test_guard_reduces_incoming_damage():
     assert guarded.player_hp > unguarded.player_hp
 
 
-def test_spell_requires_and_spends_mana():
+def test_spell_requires_and_spends_mana(monkeypatch):
+    monkeypatch.setattr("razen.domain.combat.secrets.randbelow", lambda _: 0)
     spell = {"mana": 10, "power": 20, "kind": "attack"}
     result = resolve_turn(
         action="spell", player_hp=100, player_mana=30, enemy_hp=80,
