@@ -11,7 +11,7 @@ from pymongo import ASCENDING, AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 
 from razen.config import get_settings
-from razen.rpg import admission, ui
+from razen.rpg import admission, ui, updates
 from razen.rpg.admin import Admin
 from razen.rpg.emoji import PremiumEmoji
 from razen.rpg.extended import dispatcher_for
@@ -217,6 +217,7 @@ def finale_dispatcher(game: Finale, bot):
         dispatcher.message.register(handler, *filters)
         handlers = dispatcher.message.handlers
         handlers.insert(0, handlers.pop())
+    updates.attach(dispatcher, game)
     return dispatcher
 
 
