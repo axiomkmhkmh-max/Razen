@@ -2,7 +2,7 @@
 
 import asyncio
 
-from razen.rpg.world import run
+from razen.rpg.story import run
 
 if __name__ == "__main__":
     asyncio.run(run())
