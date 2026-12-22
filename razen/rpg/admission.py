@@ -1,12 +1,12 @@
-"""Pure rules and cards for the story admission: ceremony, exam and captain offers."""
+"""Pure rules and cards for the life story: birth, childhood, grimoire, exam, captains."""
 
 import secrets
 
 from razen.rpg import books, ui
 from razen.rpg.world import SQUADS
 
-FLOW = 2
-EARLY = ("gate", "name", "region", "q", "tower")
+FLOW = 3
+EARLY = ("gate", "name", "region", "q", "birthday", "tower")
 STAGE_PHOTOS = ("gate", "tower", "grimoire", "broom", "control", "creation", "duel", "offers")
 RUNES = ("🔥", "💧", "🌪", "🪨", "✨", "🌙")
 SIDES = {"left": "⬅️ چپ", "up": "⬆️ بالا", "right": "➡️ راست", "down": "⬇️ پایین"}
@@ -17,20 +17,46 @@ OBSTACLES = {
     "up": "⚡ ابر صاعقه از «بالا» داره می‌ریزه!",
     "down": "🌋 ستون آتیش از «پایین» فوران می‌کنه!",
 }
+OMENS = (
+    "🌩 شبی که به دنیا اومدی، آسمون بدون ابر رعد زد.",
+    "🌠 لحظه‌ی تولدت، یه ستاره‌ی دنباله‌دار از بالای خونه رد شد.",
+    "🍀 مادرت قسم می‌خوره همون صبح، جلوی در شبدر چهاربرگ سبز شده بود.",
+    "❄️ وسط تابستون برف اومد. پیرهای ده هنوز ازش حرف می‌زنن.",
+    "🕯 همه‌ی شمع‌ها خاموش شدن... ولی اتاق روشن موند. از خود تو.",
+)
+AGES = (5, 10, 14)
 # question: answers of (text, grimoires it favours or a combat style)
 QUESTIONS = (
-    ("تو بچگی چی بیشتر آرومت می‌کرد؟", (
+    ("مانای کوچیکت بیدار شده و خونه به هم ریخته.\nچی بیشتر آرومت می‌کنه؟", (
         ("🔥 زل زدن به آتیش", ("fire", "ash")),
         ("🌊 صدای آب و بارون", ("water", "sound")),
         ("🌿 بوی خاک و جنگل", ("earth", "plant")),
         ("🌪 دویدن تو باد", ("wind", "cotton")))),
-    ("دوستت تو خطره. اولین کارت؟", (
+    ("راهزن‌ها به ده حمله کردن و دوستت گیر افتاده.\nاولین کارت؟", (
         ("💥 مستقیم می‌زنم به دشمن", ("fire", "wind")),
         ("🛡 خودم رو سپرش می‌کنم", ("earth", "cotton")),
         ("🪤 دشمن رو تله می‌ندازم", ("thread", "ash")),
         ("💚 اول دوستم رو نجات می‌دم", ("water", "plant")))),
-    ("وقت جنگ، کدومی؟", tuple((label, key) for key, label in ui.STYLES.items())),
+    ("یه سال تا مراسم مونده. یه شوالیه‌ی پیر می‌پرسه:\n«وقت جنگ، تو کدومی؟»",
+     tuple((label, key) for key, label in ui.STYLES.items())),
 )
+ECHOES = (
+    ("شعله‌ها با نفس تو بالا و پایین می‌رفتن.",
+     "قطره‌های بارون یه لحظه تو هوا وایستادن.",
+     "زیر پات جوونه زد.",
+     "باد دنبالت می‌دوید، نه تو دنبال باد."),
+    ("با دست خالی دویدی جلو. راهزن‌ها جا خوردن!",
+     "ضربه رو خوردی ولی تکون نخوردی.",
+     "سردسته‌شون نفهمید پاش کِی گیر کرد.",
+     "دوستت هنوز می‌گه جونش رو مدیون توئه."),
+)
+QUOTES = {
+    "dawn": "«استعدادت رو دیدم. حیفه هدر بره.»",
+    "eagle": "«دستت نلرزید. ما همچین آدمی می‌خوایم.»",
+    "lion": "«از جنگیدن نترسیدی! بیا پیش ما!»",
+    "rose": "«جادوت فقط قوی نیست... قشنگه.»",
+    "bull": "«نمره؟ کی اهمیت می‌ده. ازت خوشم اومد.»",
+}
 # (situation, answers of (text, points))
 CREATIONS = (
     ("یه بچه داره از پل می‌افته. با جادوت چی می‌سازی؟",
@@ -53,13 +79,14 @@ DUEL_TURNS = 4
 
 
 def start(returning: bool) -> dict:
-    return {"flow": FLOW, "step": "gate", "n": 0, "returning": returning}
+    return {"flow": FLOW, "step": "gate", "n": 0, "returning": returning,
+            "omen": secrets.randbelow(len(OMENS))}
 
 
 def photo_key(reg: dict) -> str:
     step = reg["step"]
-    return {"name": "gate", "region": "gate", "q": "gate", "reveal": "grimoire",
-            "memorize": "control", "repeat": "control"}.get(step, step)
+    return {"name": "gate", "region": "gate", "q": "gate", "birthday": "tower",
+            "reveal": "grimoire", "memorize": "control", "repeat": "control"}.get(step, step)
 
 
 def runes(length: int) -> list[str]:
@@ -77,6 +104,16 @@ def offers(scores: dict) -> list[str]:
         "bull": True,
     }
     return [key for key, yes in wants.items() if yes]
+
+
+def rank(total: int) -> str:
+    if total >= 85:
+        return "👑 نابغه‌ی نسل"
+    if total >= 65:
+        return "🌟 آینده‌دار"
+    if total >= 40:
+        return "⚔️ جنگجو"
+    return "🌱 دیرشکوفا"
 
 
 def choose_book(picks: list[str]) -> str:
@@ -104,9 +141,12 @@ def advance(reg: dict, action: str, value: str) -> dict:
             r["style"] = chosen
         else:
             r["picks"] = r["picks"] + list(chosen)
+        r["echo"] = ECHOES[r["i"]][int(value)] if r["i"] < len(ECHOES) else ""
         r["i"] += 1
         if r["i"] == len(QUESTIONS):
-            r["step"] = "tower"
+            r["step"] = "birthday"
+    elif step == "birthday" and action == "go":
+        r["step"] = "tower"
     elif step == "reveal" and action == "exam":
         r |= {"step": "broom", "i": 0, "hits": 0, "scores": {},
               "side": secrets.choice(list(SIDES))}
@@ -161,20 +201,34 @@ def render(reg: dict, note: str = ""):
         return ui.card(title, lead + body, *rows)
 
     if step == "gate":
-        body = ("🔔 دنگ... دنگ... دنگ...\n\nناقوس برج گریمور کل پادشاهی رو می‌لرزونه.\n"
-                "امروز روزیه که تقدیرت نوشته می‌شه:\n\n📖 گریمور ← ⚔️ آزمون ← 🏰 جوخه")
         if reg.get("returning"):
-            body += "\n\nقانون جدید: همه باید آزمون بدن. پیشرفتت سر جاشه."
-        return card("🍀 RAZEN", body, [b("🚪 عبور از دروازه", "go")])
-    if step in ("name", "rename"):
-        return card("📜 دفتر نگهبان", "«اسمت چیه، جادوگر؟»\n\n✍️ اسمت رو بفرست (۳ تا ۲۰ حرف)")
+            body = ("قانون جدید: همه باید آزمون بدن. پیشرفتت سر جاشه.\n\n"
+                    "قبلش، برگرد به خاطرات بچگیت...")
+            return card("🍀 RAZEN", body, [b("💭 به یاد بیار", "go")])
+        body = (f"{OMENS[reg.get('omen', 0)]}\n\n"
+                "👶 صدای گریه‌ی یه نوزاد...\nتو به دنیا اومدی.\n\n"
+                "👶 تولد ← 🧒 کودکی ← 📖 گریمور ← ⚔️ آزمون ← 🏰 جوخه")
+        return card("🍀 RAZEN", body, [b("👁 چشماتو باز کن", "go")])
+    if step == "name":
+        return card("👶 اولین روز",
+                    "مادرت بغلت کرده و آروم می‌پرسه:\n«اسمتو چی بذاریم؟»\n\n"
+                    "✍️ اسمت رو بفرست (۳ تا ۲۰ حرف)")
+    if step == "rename":
+        return card("📜 دفتر نگهبان", "یه اسم دیگه انتخاب کن.\n\n✍️ ۳ تا ۲۰ حرف")
     if step == "region":
         rows = [[b(label, "region", key)] for key, label in ui.KINGDOMS.items()]
-        return card("🗺 زادگاه", f"«{reg['name']}»... از کدوم پادشاهی اومدی؟", *rows)
+        return card("🗺 زادگاه", f"«{reg['name']}»... چه اسم قشنگی.\n\nتو کدوم پادشاهی بزرگ می‌شی؟",
+                    *rows)
     if step == "q":
         question, answers = QUESTIONS[reg["i"]]
+        echo = f"✨ {reg['echo']}\n\n⏳ سال‌ها گذشت...\n\n" if reg.get("echo") else ""
         rows = [[b(text, "q", str(i))] for i, (text, _) in enumerate(answers)]
-        return card(f"🔮 پرسش روح {reg['i'] + 1}/{len(QUESTIONS)}", question, *rows)
+        return card(f"🧒 {AGES[reg['i']]} سالگی", echo + question, *rows)
+    if step == "birthday":
+        who = reg.get("name", "جادوگر")
+        body = (f"🔔 دنگ... دنگ... دنگ...\n\n{who}، امروز ۱۵ ساله شدی.\n\n"
+                "ناقوس برج گریمور کل پادشاهی رو می‌لرزونه.\nراه بیفت. کتابت منتظرته.")
+        return card("🎂 ۱۵ سالگی", body, [b("🚶 به سمت برج گریمور", "go")])
     if step == "tower":
         return card("📚 برج گریمور", "هزاران کتاب تو هوا می‌چرخن.\nسالن ساکته. نوبت توئه...",
                     [b("✋ دستت رو دراز کن", "ok")])
@@ -182,7 +236,8 @@ def render(reg: dict, note: str = ""):
         book = books.BOOKS[reg["book"]]
         skills = "\n".join(f"▫️ {name}" for name, _ in book["skills"])
         body = (f"{'🍀' * leaves(reg['book'])}\nشبدر {leaves(reg['book'])} برگ!\n\n"
-                f"✨ {book['icon']} {book['name']} ✨\n{books.TIERS[book['tier']][0]}\n\n{skills}")
+                f"✨ {book['icon']} {book['name']} ✨\n{books.TIERS[book['tier']][0]}\n\n{skills}"
+                "\n\nکاپیتان‌های جوخه‌ها دارن تماشا می‌کنن...")
         return card("📖 گریمور تو", body, [b("⚔️ به میدان آزمون", "exam")])
     if step == "broom":
         buttons = [b(label, "fly", key) for key, label in SIDES.items()]
@@ -206,12 +261,13 @@ def render(reg: dict, note: str = ""):
         return card(f"⚔️ آزمون ۴: نبرد {reg['i'] + 1}/{DUEL_TURNS}",
                     f"{last}حریفت {reg['tell']}", *rows)
     scores = reg["scores"]
+    total = sum(scores.values())
     names = {"broom": "🧹 پرواز", "control": "🔷 کنترل", "creation": "🎨 خلق",
              "duel": "⚔️ نبرد"}
     sheet = "\n".join(f"{names[k]}: {ui.bar(v, 25)} {v}/25" for k, v in scores.items())
     wanting = offers(scores)
-    hands = "\n\n".join(f"✋ {SQUADS[k][0]}\n{SQUADS[k][1]}" for k in wanting)
+    hands = "\n\n".join(f"✋ {SQUADS[k][0]}\n{QUOTES.get(k, SQUADS[k][1])}" for k in wanting)
     rows = [[b(SQUADS[k][0], "join", k)] for k in wanting]
-    body = (f"{sheet}\nجمع: {sum(scores.values())}/100\n\n"
-            f"سکوت... کاپیتان‌ها دست بلند می‌کنن:\n\n{hands}\n\nانتخاب با توئه.")
+    body = (f"{sheet}\nجمع: {total}/100 — {rank(total)}\n\n"
+            f"سکوت... {len(wanting)} کاپیتان دست بلند کردن:\n\n{hands}\n\nانتخاب با توئه.")
     return card("🏰 تصمیم کاپیتان‌ها", body, *rows)
