@@ -4,13 +4,15 @@ import random
 import secrets
 
 # rarity: (label, mastery multiplier, PvE power, free-roll weight, Stars price)
+# Legend has no direct price: it only comes from the Stars wheel.
 TIERS = {
     "n": ("🍀 عادی", 1.0, 1.0, 75, 0),
-    "e": ("💎 اپیک", 1.5, 1.08, 20, 0),
-    "l": ("👑 لجند", 2.0, 1.15, 5, 0),
+    "e": ("💎 اپیک", 1.5, 1.08, 0, 100),
+    "l": ("👑 لجند", 2.0, 1.15, 0, 0),
     "m": ("🔮 متیک", 2.5, 1.22, 0, 250),
     "x": ("🌟 افسانه‌ای", 3.0, 1.3, 0, 500),
 }
+WHEEL_PRICE = 150
 # Abilities: name + kind. a=attack h=heavy s=shield c=control r=heal
 _DATA = """
 fire|n|🔥|آتش • فانا|گلوله آتش a,نیزه آتش h,دیوار آتش s,انفجار آتش h,طوفان سالاماندر h
@@ -80,6 +82,11 @@ def roll(rng=None) -> str:
     rng = rng or secrets.SystemRandom()
     tier = rng.choices(list(TIERS), [t[3] for t in TIERS.values()])[0]
     return rng.choice([k for k, b in BOOKS.items() if b["tier"] == tier])
+
+
+def wheel_pool(owned: list[str]) -> list[str]:
+    """Legend books the player does not have yet: the wheel never repeats."""
+    return [k for k, b in BOOKS.items() if b["tier"] == "l" and k not in owned]
 
 
 def starter(old: dict | None) -> str:
