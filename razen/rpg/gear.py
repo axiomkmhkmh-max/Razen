@@ -18,8 +18,8 @@ MINIONS = ("سرباز الماس", "جادوگر یاغی", "شیطان کوچ�
 
 
 def item_id(slot: int, rank: int, number: int) -> str:
-    return f"item_{slot * 2000 + rank * 200 + number + 1:05d}" if False else (
-        f"item_{slot * 2000 + rank * 200 + number + 1:04d}")
+    """Catalogue id for the given slot, rank and position (0-199)."""
+    return f"item_{slot * 2000 + rank * 200 + number + 1:04d}"
 
 
 def need_level(item: dict) -> int:
