@@ -3,6 +3,8 @@
 import random
 import secrets
 
+from razen.rpg.books_extra import EXTRA
+
 # rarity: (label, mastery multiplier, PvE power, free-roll weight, Stars price)
 # Legend has no direct price: it only comes from the Stars wheel.
 TIERS = {
@@ -12,8 +14,11 @@ TIERS = {
     "m": ("🔮 متیک", 2.5, 1.22, 0, 20),
     "x": ("🌟 افسانه‌ای", 3.0, 1.3, 0, 30),
 }
+# Chance (percent) of each rarity when the tower hands out the first grimoire.
+GIFT_ODDS = {"n": 56, "e": 29, "l": 13, "m": 1.5, "x": 0.5}
 WHEEL_PRICE = 15
 # Abilities: name + kind. a=attack h=heavy s=shield c=control r=heal
+# d=drain g=guarded strike b=blessing
 _DATA = """
 fire|n|🔥|آتش • فانا|گلوله آتش a,نیزه آتش h,دیوار آتش s,انفجار آتش h,طوفان سالاماندر h
 water|n|💧|آب • نوئل|گلوله آب a,اژدهای آبی h,زره آب s,نیزه آب h,غرش اژدهای دریا h
@@ -56,10 +61,10 @@ salamander|x|🦎|روح آتش • سالاماندر|شعله روح a,دم س
 undine|x|🧜|روح آب • اوندین|موج روح a,حباب شفا r,سپر دریا s,نیزه اوندین h,دریای مقدس h
 gnome|x|🗿|روح زمین • گنوم|سنگ روح a,قلعه گنوم s,لرزش c,غول سنگی h,خشم گنوم h
 curse|x|🕯|نفرین‌زدایی • ونیکا|ضربه پاک‌ساز a,شکستن نفرین c,حصار پاکی s,شفای نفرین r,پاک‌سازی بزرگ h
-"""
+"""  # noqa: E501
 
 BOOKS = {}
-for _line in _DATA.strip().splitlines():
+for _line in _DATA.strip().splitlines() + EXTRA:
     _key, _tier, _icon, _name, _skills = _line.split("|")
     BOOKS[_key] = {
         "tier": _tier, "icon": _icon, "name": _name,
@@ -82,6 +87,14 @@ def roll(rng=None) -> str:
     rng = rng or secrets.SystemRandom()
     tier = rng.choices(list(TIERS), [t[3] for t in TIERS.values()])[0]
     return rng.choice([k for k, b in BOOKS.items() if b["tier"] == tier])
+
+
+def draw(picks: list[str], rng=None) -> str:
+    """First grimoire: roll a rarity, then a book. Childhood picks count double."""
+    rng = rng or secrets.SystemRandom()
+    tier = rng.choices(list(GIFT_ODDS), list(GIFT_ODDS.values()))[0]
+    pool = [k for k, b in BOOKS.items() if b["tier"] == tier]
+    return rng.choices(pool, [2 if k in picks else 1 for k in pool])[0]
 
 
 def wheel_pool(owned: list[str]) -> list[str]:
@@ -111,6 +124,9 @@ def effect(kind: str, base: int, max_hp: int) -> tuple[int, int, int]:
         "s": (base // 2, 0, 75),
         "c": (base * 3 // 5, 0, 100),
         "r": (0, max_hp * 3 // 10, 0),
+        "d": (base, base // 2, 0),
+        "g": (base, 0, 40),
+        "b": (0, max_hp * 3 // 20, 60),
     }[kind]
 
 

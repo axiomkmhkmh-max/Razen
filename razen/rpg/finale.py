@@ -11,7 +11,7 @@ from pymongo import ASCENDING, AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 
 from razen.config import get_settings
-from razen.rpg import admission, ui, updates
+from razen.rpg import admission, books, ui, updates
 from razen.rpg.admin import Admin
 from razen.rpg.emoji import PremiumEmoji
 from razen.rpg.extended import dispatcher_for
@@ -107,7 +107,7 @@ class Finale(Market):
     async def grant(self, p: dict):
         """Hand out the grimoire. Returning players keep the one they use."""
         reg = p["v2"]["reg"]
-        book = p["v2"].get("book") or admission.choose_book(reg["picks"])
+        book = p["v2"].get("book") or books.draw(reg["picks"])
         new = reg | {"step": "reveal", "book": book, "n": reg["n"] + 1}
         if not await self.save(p, new):
             return admission.render((await self.load(p["telegram_id"]))["v2"]["reg"])
