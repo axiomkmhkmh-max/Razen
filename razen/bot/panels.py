@@ -5,6 +5,7 @@ from contextvars import ContextVar
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.methods import SendMessage
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
+
 from razen.locales import en, fa
 
 BLUE, GREEN, RED = "primary", "success", "danger"
