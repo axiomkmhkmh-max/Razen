@@ -88,9 +88,9 @@ def play_styled(battle: dict, action: str, level: int, style: str | None):
         new["enemy_hp"] = max(0, new["enemy_hp"] - (battle["enemy_hp"] - new["enemy_hp"]) // 6)
         if new["enemy_hp"] == 0:
             new["hp"], status = battle["hp"], "won"
-    elif style == "defensive" and new["hp"] < battle["hp"]:
+    elif style == "defensive" and status == "fight" and new["hp"] < battle["hp"]:
+        # Only a survived hit is softened: a lethal hit stays lethal.
         new["hp"] += (battle["hp"] - new["hp"]) // 5
-        status = "won" if status == "won" else "fight"
     elif style == "tactical" and action == "spell":
         new["mana"] += 5
     return new, log, status

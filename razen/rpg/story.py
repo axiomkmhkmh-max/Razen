@@ -5,6 +5,7 @@ import logging
 from aiogram import Bot
 from aiogram.types import LabeledPrice
 from pymongo import ASCENDING, AsyncMongoClient
+from pymongo.errors import DuplicateKeyError
 
 from razen.config import get_settings
 from razen.rpg import books, engine, signup, ui, world
@@ -33,8 +34,8 @@ STORY_BACK = [("‹ داستان", "hub:story")]
 
 
 def perk(battle: dict, squad: str | None) -> dict:
-    """Apply the squad's start-of-battle bonus."""
-    b = dict(battle)
+    """Apply the squad's start-of-battle bonus and lock the squad for this battle."""
+    b = dict(battle) | {"squad": squad}
     if squad == "bull":
         b["enemy_hp"] = b["enemy_max"] * 9 // 10
     elif squad == "lion":
@@ -58,6 +59,7 @@ class Story(world.World):
     async def returning(self, p: dict, data: str, text: str | None):
         """Handle the steps where an old account differs. None means use the normal flow."""
         reg, key = p["v2"]["reg"], {"telegram_id": p["telegram_id"]}
+        note = ""
         if data == "reg:restart":
             reg = {"step": "name", "returning": True}
         elif (reg["step"] == "name" and text
@@ -65,14 +67,18 @@ class Story(world.World):
             reg = reg | {"name": p["name"], "step": "region"}
         elif reg["step"] == "tower" and data == "reg:ok":
             # Level, XP and gold stay as they were.
-            await self.players.update_one(key, {"$set": {
-                "name": reg["name"], "name_normalized": reg["name"].casefold(),
-                "region": reg["region"], "combat_style": reg["style"], "v2.reg": None}})
-            return self.ceremony(await self.load(p["telegram_id"]))
+            try:
+                await self.players.update_one(key, {"$set": {
+                    "name": reg["name"], "name_normalized": reg["name"].casefold(),
+                    "region": reg["region"], "combat_style": reg["style"], "v2.reg": None}})
+                return self.ceremony(await self.load(p["telegram_id"]))
+            except DuplicateKeyError:
+                reg = {"step": "name", "returning": True}
+                note = "این اسم همین الان گرفته شد."
         else:
             return None
         await self.players.update_one(key, {"$set": {"v2.reg": reg}})
-        return signup.prompt(reg)
+        return signup.prompt(reg, note)
 
     async def screen(self, uid: int, data: str, text: str | None = None):
         p = await self.load(uid)
@@ -93,7 +99,7 @@ class Story(world.World):
         if not old and battle and battle["turn"] == 0 and data.startswith("go:"):
             return await self.open_battle(uid, battle, squad)
         if old and not battle and data.startswith(("act:", "ab:")):
-            result = await self.spoils(uid, old, squad, result)
+            result = await self.spoils(uid, old, old.get("squad"), result)
         if result[0].startswith(world.HOME_TITLE):
             return self.with_story(await self.load(uid), result)
         return result
