@@ -14,4 +14,5 @@ def test_wheel_never_repeats_a_legend():
 
 
 def test_prices():
-    assert [books.TIERS[t][4] for t in "nelmx"] == [0, 100, 0, 250, 500]
+    assert [books.TIERS[t][4] for t in "nelmx"] == [0, 7, 0, 20, 30]
+    assert books.WHEEL_PRICE == 15

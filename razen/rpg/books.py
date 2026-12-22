@@ -7,12 +7,12 @@ import secrets
 # Legend has no direct price: it only comes from the Stars wheel.
 TIERS = {
     "n": ("🍀 عادی", 1.0, 1.0, 75, 0),
-    "e": ("💎 اپیک", 1.5, 1.08, 0, 100),
+    "e": ("💎 اپیک", 1.5, 1.08, 0, 7),
     "l": ("👑 لجند", 2.0, 1.15, 0, 0),
-    "m": ("🔮 متیک", 2.5, 1.22, 0, 250),
-    "x": ("🌟 افسانه‌ای", 3.0, 1.3, 0, 500),
+    "m": ("🔮 متیک", 2.5, 1.22, 0, 20),
+    "x": ("🌟 افسانه‌ای", 3.0, 1.3, 0, 30),
 }
-WHEEL_PRICE = 150
+WHEEL_PRICE = 15
 # Abilities: name + kind. a=attack h=heavy s=shield c=control r=heal
 _DATA = """
 fire|n|🔥|آتش • فانا|گلوله آتش a,نیزه آتش h,دیوار آتش s,انفجار آتش h,طوفان سالاماندر h
