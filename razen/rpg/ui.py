@@ -12,11 +12,29 @@ STYLES = {
     "defensive": "🛡 دفاعی (آسیب کمتر می‌گیری)",
     "tactical": "🧠 تاکتیکی (طلسم ارزون‌تر)",
 }
+# Telegram button colors. First matching callback prefix wins; no match keeps the default.
+COLORS = (
+    ("danger", ("act:attack:", "act:flee:", "dm:9:", "dq:", "dx", "fin:")),
+    ("success", ("reg:ok", "bkbuy:", "bkwbuy", "bkuse:", "act:potion:", "act:guard:",
+                 "dfind", "aw:")),
+    ("primary", ("map", "resume", "me", "shop", "top", "duel", "bk", "ab:", "dm:",
+                 "act:spell:", "reg:region:", "reg:style:")),
+)
+
+
+def color(text: str, data: str) -> str | None:
+    if text.startswith("✅"):
+        return "success"
+    for style, prefixes in COLORS:
+        if data.startswith(prefixes):
+            return style
+    return None
 
 
 def card(title: str, body: str, *rows: list[tuple[str, str]]):
     keys = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=text, callback_data=data) for text, data in row]
+        [InlineKeyboardButton(text=text, callback_data=data, style=color(text, data))
+         for text, data in row]
         for row in rows
     ])
     return f"{title}\n{LINE}\n{body}", keys
