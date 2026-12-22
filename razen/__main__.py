@@ -2,7 +2,7 @@
 
 import asyncio
 
-from razen.rpg.awakening import run
+from razen.rpg.social import run
 
 if __name__ == "__main__":
     asyncio.run(run())
