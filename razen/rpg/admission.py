@@ -9,14 +9,35 @@ FLOW = 3
 EARLY = ("gate", "name", "region", "q", "birthday", "tower")
 STAGE_PHOTOS = ("gate", "tower", "grimoire", "broom", "control", "creation", "duel", "offers")
 RUNES = ("🔥", "💧", "🌪", "🪨", "✨", "🌙")
-SIDES = {"left": "⬅️ چپ", "up": "⬆️ بالا", "right": "➡️ راست", "down": "⬇️ پایین"}
-OPPOSITE = {"left": "right", "right": "left", "up": "down", "down": "up"}
-OBSTACLES = {
-    "left": "🗼 یه برج سنگی از سمت «چپ» داره جلوت سبز می‌شه!",
-    "right": "🦅 یه پرنده‌ی غول‌پیکر از «راست» شیرجه می‌زنه!",
-    "up": "⚡ ابر صاعقه از «بالا» داره می‌ریزه!",
-    "down": "🌋 ستون آتیش از «پایین» فوران می‌کنه!",
+# Dragon chase: every clue has exactly one right maneuver, so it must be read.
+MANEUVERS = {"climb": "🔼 اوج بگیر", "dive": "🔽 شیرجه بزن", "roll": "🌀 چرخش",
+             "brake": "✋ ترمز ناگهانی"}
+BOOST = "🔥 جهش مانا (۲ مانا)"
+EVENTS = {
+    "climb": (
+        "🌊 دریاچه زیر پات قل‌قل می‌کنه. یه چیز خیلی بزرگ داره از آب می‌پره بیرون!",
+        "🏔 ته دره بن‌بسته. تنها راه، از روی قله‌هاست.",
+        "🌫 مه سمی کف جنگل رو پر کرده و داره بالا میاد.",
+    ),
+    "dive": (
+        "⛈ دیوار طوفان تا آسمون رفته. فقط نزدیک زمین یه شکاف مونده.",
+        "🐲 اژدها اوج گرفته و داره نفس آتیشش رو از بالا جمع می‌کنه. زیرت یه غاره.",
+        "🌉 جلوت یه پل سنگی غول‌پیکره. روش پر از تیغه، زیرش خالی.",
+    ),
+    "roll": (
+        "🏹 رگبار تیغه‌های یخی مستقیم میاد سمتت. بینشون فقط یه درز باریکه.",
+        "🗿 دو تا ستون سنگی دارن کج می‌شن. لاشون به پهنای شونه‌ته.",
+        "🕸 تارهای جادویی همه‌جا کشیده شده. باید مثل مته ازشون رد شی.",
+    ),
+    "brake": (
+        "☄️ یه صخره‌ی آتیشی داره از چپ به راست، درست از جلوت رد می‌شه.",
+        "🐉 سایه‌ی اژدها افتاده روت. با تمام سرعت داره میاد که بگیردت.",
+        "⚡ صاعقه هر چند ثانیه همون نقطه‌ی روبه‌روت رو می‌زنه. الانم داره برق جمع می‌کنه.",
+    ),
 }
+ROUNDS = 6
+START_GAP = 3
+FULL_GAP = 8
 OMENS = (
     "🌩 شبی که به دنیا اومدی، آسمون بدون ابر رعد زد.",
     "🌠 لحظه‌ی تولدت، یه ستاره‌ی دنباله‌دار از بالای خونه رد شد.",
@@ -93,6 +114,46 @@ def runes(length: int) -> list[str]:
     return [secrets.choice(RUNES) for _ in range(length)]
 
 
+def next_event(used: list) -> list:
+    """A fresh [maneuver, clue number] that hasn't shown up in this chase."""
+    left = [[move, i] for move, clues in EVENTS.items() for i in range(len(clues))
+            if [move, i] not in used]
+    return secrets.choice(left)
+
+
+def new_chase() -> dict:
+    event = next_event([])
+    return {"step": "broom", "i": 0, "gap": START_GAP, "mana": 5, "scores": {},
+            "event": event, "used": [event], "last": ""}
+
+
+def fly(r: dict, value: str) -> bool:
+    """One turn of the chase. False when the press isn't allowed."""
+    if value == "boost":
+        if r["mana"] < 2:
+            return False
+        r["mana"] -= 2
+        r["gap"] += 2
+        r["last"] = "🔥 مثل شهاب پریدی جلو!"
+    elif value in MANEUVERS:
+        right = value == r["event"][0]
+        r["gap"] += 1 if right else -1
+        r["last"] = "✅ مانور بی‌نقص!" if right else "💥 خوردی! اژدها نزدیک‌تر شد."
+    else:
+        return False
+    r["i"] += 1
+    if r["gap"] <= 0 or r["i"] == ROUNDS:
+        score = min(25, max(0, r["gap"]) * 25 // FULL_GAP)
+        result = (f"🏁 از دست اژدها در رفتی! پرواز: {score}/25" if r["gap"] > 0
+                  else "🐉 اژدها گرفتت! ممتحن لحظه‌ی آخر نجاتت داد. پرواز: 0/25")
+        r["scores"] = {"broom": score}
+        r |= {"step": "memorize", "i": 0, "hits": 0, "seq": runes(4), "flight": result}
+    else:
+        r["event"] = next_event(r["used"])
+        r["used"] = r["used"] + [r["event"]]
+    return True
+
+
 def offers(scores: dict) -> list[str]:
     """Which captains raise their hand. The Black Bulls never turn anyone away."""
     total = sum(scores.values())
@@ -148,15 +209,12 @@ def advance(reg: dict, action: str, value: str) -> dict:
     elif step == "birthday" and action == "go":
         r["step"] = "tower"
     elif step == "reveal" and action == "exam":
-        r |= {"step": "broom", "i": 0, "hits": 0, "scores": {},
-              "side": secrets.choice(list(SIDES))}
-    elif step == "broom" and value in SIDES:
-        r["hits"] += value == OPPOSITE[r["side"]]
-        r["i"] += 1
-        r["side"] = secrets.choice(list(SIDES))
-        if r["i"] == 4:
-            r["scores"] = {"broom": r["hits"] * 25 // 4}
-            r |= {"step": "memorize", "i": 0, "hits": 0, "seq": runes(4)}
+        r |= new_chase()
+    elif step == "broom" and "event" not in r:
+        r |= new_chase()  # someone who was mid-way through the old flight test
+    elif step == "broom" and action == "fly":
+        if not fly(r, value):
+            return reg
     elif step == "memorize" and action == "ready":
         r |= {"step": "repeat", "pos": 0}
     elif step == "repeat" and value.isdigit() and int(value) < len(RUNES):
@@ -174,7 +232,8 @@ def advance(reg: dict, action: str, value: str) -> dict:
         r["i"] += 1
         if r["i"] == len(CREATIONS):
             r["scores"] = r["scores"] | {"creation": r["hits"] * 25 // 6}
-            r |= {"step": "duel", "i": 0, "hits": 0, "tell": secrets.choice(list(TELLS))}
+            r |= {"step": "duel", "i": 0, "hits": 0, "last": "",
+                  "tell": secrets.choice(list(TELLS))}
     elif step == "duel" and value in MOVES:
         right = TELLS[r["tell"]] == value
         r["hits"] += right
@@ -240,11 +299,24 @@ def render(reg: dict, note: str = ""):
                 "\n\nکاپیتان‌های جوخه‌ها دارن تماشا می‌کنن...")
         return card("📖 گریمور تو", body, [b("⚔️ به میدان آزمون", "exam")])
     if step == "broom":
-        buttons = [b(label, "fly", key) for key, label in SIDES.items()]
-        body = (f"از خطر دور شو: به سمت «مخالف» بپر.\n\n{OBSTACLES[reg['side']]}")
-        return card(f"🧹 آزمون ۱: پرواز {reg['i'] + 1}/4", body, buttons[:2], buttons[2:])
+        if "event" not in reg:
+            return card("🐉 آزمون ۱ عوض شده", "یه اژدها منتظرته.",
+                        [b("🧹 سوار جارو شو", "fly", "start")])
+        move, clue = reg["event"]
+        gap = max(0, reg["gap"])
+        track = "🐉" + "▫️" * min(gap, 10) + "🧹"
+        intro = reg["last"] or ("اژدهای برج آزاد شده! ۶ مرحله دووم بیار و فاصله بگیر.\n"
+                                "سرنخ رو بخون و مانور درست رو انتخاب کن.")
+        body = (f"{intro}\n\n{track}\nفاصله: {gap}   🔷 مانا: {reg['mana']}\n\n"
+                f"{EVENTS[move][clue]}")
+        buttons = [b(label, "fly", key) for key, label in MANEUVERS.items()]
+        rows = [buttons[:2], buttons[2:]]
+        if reg["mana"] >= 2:
+            rows.append([b(BOOST, "fly", "boost")])
+        return card(f"🐉 آزمون ۱: فرار از اژدها {reg['i'] + 1}/{ROUNDS}", body, *rows)
     if step == "memorize":
-        body = f"ترتیب رون‌ها رو حفظ کن:\n\n{'  '.join(reg['seq'])}"
+        flight = f"{reg['flight']}\n\n" if reg["i"] == 0 and reg.get("flight") else ""
+        body = f"{flight}ترتیب رون‌ها رو حفظ کن:\n\n{'  '.join(reg['seq'])}"
         return card(f"🔷 آزمون ۲: کنترل مانا {reg['i'] + 1}/2", body,
                     [b("🙈 حفظ کردم", "ready")])
     if step == "repeat":
