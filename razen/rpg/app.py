@@ -1,6 +1,7 @@
 """Telegram layer: routes messages and buttons to panels."""
 
 import logging
+import time
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.exceptions import TelegramBadRequest
@@ -9,7 +10,7 @@ from pymongo import ASCENDING, AsyncMongoClient
 
 from razen.config import get_settings
 from razen.rpg import engine, signup, ui
-from razen.rpg.admin import PLAYERS, Admin
+from razen.rpg.admin import PLAYERS, Admin, stamp
 
 HELP = ("دشمن قبل از هر حرکت قصدش رو نشون می‌ده.\n"
         "⚠️ ضربه‌ی سنگین: دفاع کن.\nگارد باز: محکم‌ترین ضربه‌ات رو بزن.")
@@ -22,6 +23,7 @@ class Game:
 
     async def load(self, uid: int) -> dict:
         """Old accounts keep their progress. New ones start registration."""
+        await self.admin.refresh()
         key = {"telegram_id": uid}
         p = await self.players.find_one(key)
         if p is None:
@@ -33,14 +35,29 @@ class Game:
                   "battle": None, "reg": None if "level" in p else {"step": "name"}}
             await self.players.update_one(key | {"v2": {"$exists": False}}, {"$set": {"v2": v2}})
             p = await self.players.find_one(key)
+        now, change = time.time(), {}
+        mod = p.get("moderation", {})
+        if mod.get("banned") and mod.get("until") and mod["until"] <= now:
+            change["moderation.banned"] = False
+        if now - p["v2"].get("last_seen", 0) > 600:
+            change["v2.last_seen"] = now
+        if change:
+            await self.players.update_one(key, {"$set": change})
+            p = await self.players.find_one(key)
         return p
 
     async def screen(self, uid: int, data: str, text: str | None = None):
         p = await self.load(uid)
         is_admin = uid in self.admin.ids
         if not is_admin:
-            if p.get("moderation", {}).get("banned"):
-                return ui.card("⛔ دسترسی بسته", "حسابت مسدود شده.")
+            mod = p.get("moderation", {})
+            if mod.get("banned"):
+                body = "حسابت مسدود شده."
+                if mod.get("reason"):
+                    body += f"\nدلیل: {mod['reason']}"
+                if mod.get("until"):
+                    body += f"\nتا: {stamp(mod['until'])}"
+                return ui.card("⛔ دسترسی بسته", body)
             if await self.admin.maintenance():
                 return ui.card("🛠 تعمیرات", "بازی موقتاً بسته‌ست. کمی بعد برگرد.")
 
