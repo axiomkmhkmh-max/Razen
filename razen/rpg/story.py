@@ -92,9 +92,8 @@ class Story(world.World):
         squad = p["v2"].get("squad")
         if not old and battle and battle["turn"] == 0 and data.startswith("go:"):
             return await self.open_battle(uid, battle, squad)
-        wins = sum(p["v2"].get("mastery", {}).values())
         if old and not battle and data.startswith(("act:", "ab:")):
-            result = await self.spoils(uid, old, squad, wins, result)
+            result = await self.spoils(uid, old, squad, result)
         if result[0].startswith(world.HOME_TITLE):
             return self.with_story(await self.load(uid), result)
         return result
@@ -106,10 +105,10 @@ class Story(world.World):
         p = await self.load(uid)
         return self.awaken_buttons(p, self.decorate(p, ui.battle(p)))
 
-    async def spoils(self, uid: int, old: dict, squad: str | None, wins: int, result):
+    async def spoils(self, uid: int, old: dict, squad: str | None, result):
         """Pay squad and boss bonuses once per won battle."""
         # The home card only says this after a real victory.
-        if "🎉" not in result[0] or not wins:
+        if "🎉" not in result[0]:
             return result
         notes = []
         gold = 10 if squad == "dawn" else 0
@@ -138,14 +137,14 @@ class Story(world.World):
         return ui.card(world.HOME_TITLE, f"{body}\n💠 {p['v2'].get('tokens', 0)} RZN", *rows)
 
     async def page(self, p: dict, data: str, is_admin: bool):
+        """Hub pages. Home cards get their story row later, in screen()."""
         uid, level = p["telegram_id"], p.get("level", 1)
         _, name, *arg = data.split(":")
         cleared = p["v2"].get("bosses", [])
         tokens, squad = p["v2"].get("tokens", 0), p["v2"].get("squad")
         if name == "story":
             rows, lines, opened = [], [], True
-            for key, (title, boss, need, *_rest) in ARCS.items():
-                reward, story = _rest[2], _rest[3]
+            for key, (title, boss, need, _, _, reward, story) in ARCS.items():
                 ready = opened and level >= need
                 mark = "✅" if key in cleared else "⚔️" if ready else "🔒"
                 lines.append(f"{mark} {title} • لول {need} • {reward} 💠\n{story}")
@@ -191,20 +190,16 @@ class Story(world.World):
         if name == "daily":
             before = p["v2"].get("daily")
             result = await super().page(p, data, is_admin)
-            p = await self.load(uid)
-            if p["v2"].get("daily") != before:
+            if (await self.load(uid))["v2"].get("daily") != before:
                 await self.players.update_one(
                     {"telegram_id": uid}, {"$inc": {"v2.tokens": DAILY_TOKENS}})
-                p = await self.load(uid)
-            return self.with_story(p, result)
+            return result
         result = await super().page(p, data, is_admin)
         if name == "squad" and not arg:
             perks = "\n".join(f"{world.SQUADS[k][0]}: {v}" for k, v in PERKS.items())
             body = result[0].split(f"\n{ui.LINE}\n", 1)[1]
             rows = [[(b.text, b.callback_data) for b in r] for r in result[1].inline_keyboard]
             return ui.card("🏰 جوخه‌ها", f"{body}\n\n✨ بونوس‌ها\n{perks}", *rows)
-        if result[0].startswith(world.HOME_TITLE):
-            return self.with_story(await self.load(uid), result)
         return result
 
 
