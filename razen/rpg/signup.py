@@ -1,27 +1,48 @@
-"""Step-by-step registration and combat-style bonuses."""
+"""Story-driven registration and combat-style bonuses."""
 
 from pymongo.errors import DuplicateKeyError
 
 from razen.rpg import engine, ui
 
 CANCEL = [("↺ از اول", "reg:restart")]
+LORE = {
+    "clover": "سرزمین امپراتور جادو و شوالیه‌های جادو",
+    "heart": "قلمرو ملکه و ارواح طبیعت",
+    "diamond": "ارتش سرد و ابزارهای جادویی",
+    "spade": "سایه‌ی شیاطین و درخت کلیپوت",
+}
 
 
 def prompt(reg: dict, note: str = ""):
     step = reg["step"]
     lead = f"{note}\n\n" if note else ""
     if step == "name":
-        return ui.card("✨ ثبت‌نام • ۱ از ۳",
-                       lead + "اسم جادوگرت چیه؟\nتایپش کن (۳ تا ۲۰ حرف).")
+        return ui.card(
+            "🍀 دروازه‌ی دنیای جادو",
+            lead + "ماه مارسه. ناقوس‌های برج گریمور به صدا دراومدن.\n"
+            "پونزده‌ساله‌ها از سراسر دنیا اومدن تا کتابشون انتخابشون کنه.\n\n"
+            "نگهبان دروازه دفترش رو باز می‌کنه:\n«اسمت چیه، جادوگر؟»\n\n"
+            "✍️ اسمت رو بفرست (۳ تا ۲۰ حرف)")
     if step == "region":
+        lore = "\n".join(f"{label}: {LORE[key]}" for key, label in ui.KINGDOMS.items())
         rows = [[(label, f"reg:region:{key}")] for key, label in ui.KINGDOMS.items()]
-        return ui.card("✨ ثبت‌نام • ۲ از ۳", lead + "از کدوم پادشاهی هستی؟", *rows, CANCEL)
+        return ui.card("🗺 زادگاه", lead + f"«{reg['name']}»... از کدوم پادشاهی اومدی؟\n\n{lore}",
+                       *rows, CANCEL)
     if step == "style":
         rows = [[(label, f"reg:style:{key}")] for key, label in ui.STYLES.items()]
-        return ui.card("✨ ثبت‌نام • ۳ از ۳", lead + "چطور می‌جنگی؟", *rows, CANCEL)
+        return ui.card("⚔️ آزمون رزم",
+                       lead + "یه غول سنگی جلوت قد می‌کشه! چیکار می‌کنی؟", *rows, CANCEL)
+    if step == "tower":
+        return ui.card(
+            "📚 برج گریمور",
+            "درهای سنگی باز می‌شن. هزاران کتاب تو هوا می‌چرخن.\n"
+            "یکی‌یکی دست بقیه می‌رسن... سالن ساکت می‌شه.\n\n"
+            "یه نور از بالاترین قفسه داره میاد سمت تو.",
+            [("✋ دستت رو دراز کن", "reg:ok")], CANCEL)
     body = (f"نام: {reg['name']}\nپادشاهی: {ui.KINGDOMS[reg['region']]}\n"
-            f"سبک: {ui.STYLES[reg['style']]}\n\nآماده‌ی مراسم گریمور هستی؟")
-    return ui.card("📖 تأیید", lead + body, [("📖 گریمورم رو بده", "reg:ok")], CANCEL)
+            f"سبک: {ui.STYLES[reg['style']]}\n\nمراسم اعطای گریمور شروع بشه؟")
+    return ui.card("📜 برگه‌ی جادوگر", lead + body,
+                   [("🏛 ورود به برج گریمور", "reg:tower")], CANCEL)
 
 
 async def handle(players, p: dict, data: str, text: str | None):
@@ -43,9 +64,11 @@ async def handle(players, p: dict, data: str, text: str | None):
         reg |= {"region": data.removeprefix("reg:region:"), "step": "style"}
     elif step == "style" and data.removeprefix("reg:style:") in ui.STYLES:
         reg |= {"style": data.removeprefix("reg:style:"), "step": "confirm"}
-    elif step == "confirm" and data == "reg:ok":
+    elif step == "confirm" and data == "reg:tower":
+        reg["step"] = "tower"
+    elif step == "tower" and data == "reg:ok":
         try:
-            await players.update_one(uid | {"v2.reg.step": "confirm"}, {"$set": {
+            await players.update_one(uid | {"v2.reg.step": "tower"}, {"$set": {
                 "name": reg["name"], "name_normalized": reg["name"].casefold(),
                 "region": reg["region"], "combat_style": reg["style"],
                 "level": 1, "experience": 0, "gold": 100, "v2.reg": None,
