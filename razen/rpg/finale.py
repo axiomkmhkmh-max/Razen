@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import secrets
 
 from aiogram import Bot, F
 from aiogram.exceptions import TelegramBadRequest
@@ -12,6 +13,7 @@ from pymongo.errors import DuplicateKeyError
 from razen.config import get_settings
 from razen.rpg import admission, ui
 from razen.rpg.admin import Admin
+from razen.rpg.emoji import PremiumEmoji
 from razen.rpg.extended import dispatcher_for
 from razen.rpg.market import Market
 from razen.rpg.world import SQUADS, hub
@@ -24,10 +26,16 @@ FRAMES = (
 )
 
 
+def birthplace() -> str:
+    """Fate picks the kingdom, not the player."""
+    return secrets.choice(list(ui.KINGDOMS))
+
+
 class Finale(Market):
     def __init__(self, database, admin, send, invoice):
         super().__init__(database, admin, send, invoice)
         self.media = database["world_settings"]
+        self.emoji = PremiumEmoji(database["world_settings"])
 
     async def load(self, uid: int) -> dict:
         """Everyone without a finished exam goes through the new admission."""
@@ -71,8 +79,12 @@ class Finale(Market):
                 return admission.render(reg, "اسم باید ۳ تا ۲۰ حرف باشه.")
             if await self.players.find_one({"name_normalized": name.casefold()}):
                 return admission.render(reg, "این اسم گرفته شده.")
-            step = "offers" if reg["step"] == "rename" else "region"
-            new = reg | {"name": name, "step": step, "n": reg["n"] + 1}
+            new = reg | {"name": name, "n": reg["n"] + 1}
+            if reg["step"] == "rename":
+                new["step"] = "offers"
+            else:
+                new |= {"step": "q", "i": 0, "picks": [],
+                        "region": reg.get("region") or birthplace()}
             await self.save(p, new)
             return admission.render(new)
         parts = data.split(":")
@@ -84,9 +96,13 @@ class Finale(Market):
         if reg["step"] == "offers" and action == "join":
             return await self.join(p, value)
         new = admission.advance(reg, action, value)
+        note = ""
+        if reg["step"] == "gate" and new["step"] == "name":
+            new["region"] = birthplace()
+            note = f"👁 چشماتو باز کردی...\nزادگاهت: پادشاهی {ui.KINGDOMS[new['region']]}"
         if new != reg and not await self.save(p, new):
             return admission.render((await self.load(p["telegram_id"]))["v2"]["reg"])
-        return admission.render(new)
+        return admission.render(new, note)
 
     async def grant(self, p: dict):
         """Hand out the grimoire. Returning players keep the one they use."""
@@ -184,12 +200,19 @@ def finale_dispatcher(game: Finale, bot):
         await message.answer(await game.set_photo(
             message.from_user.id, message.caption, message.photo[-1].file_id))
 
+    async def teach_emoji(message: Message) -> None:
+        if message.from_user.id not in game.admin.ids:
+            await message.answer("فقط ادمین.")
+            return
+        await message.answer(await game.emoji.command(message.text, message.entities))
+
     # Each one is moved ahead of the catch-all handlers registered earlier.
     dispatcher.callback_query.register(admission_button, F.data.startswith("reg:"))
     handlers = dispatcher.callback_query.handlers
     handlers.insert(0, handlers.pop())
     for handler, filters in (
             (begin, (F.chat.type == "private", F.text.startswith("/start"))),
+            (teach_emoji, (F.chat.type == "private", F.text.startswith("/emoji"))),
             (upload, (F.chat.type == "private", F.photo, F.caption.startswith("/photo")))):
         dispatcher.message.register(handler, *filters)
         handlers = dispatcher.message.handlers
@@ -219,6 +242,8 @@ async def run() -> None:
         await database["players"].create_index([("telegram_id", ASCENDING)], unique=True)
         await database["players"].create_index([("name_normalized", ASCENDING)], unique=True)
         await database["listings"].create_index([("state", ASCENDING), ("at", ASCENDING)])
+        await game.emoji.load()
+        bot.session.middleware(game.emoji)
         await finale_dispatcher(game, bot).start_polling(bot)
     finally:
         await bot.session.close()
